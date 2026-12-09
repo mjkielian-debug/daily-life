@@ -279,3 +279,23 @@ test("finished passage artwork supplies the visible opening, with links on both 
  assert.match(svg,/data-study-doorway="dining"[^>]*>.*?<rect x="141" y="240" width="46" height="49"/);
  assert.doesNotMatch(svg,/#ad6936/);
 });
+
+test("banner alignment preserves the existing living room art and uses the restored wide passage",()=>{
+ const start=mapSource.indexOf("function roomStudyMap(");
+ const end=mapSource.indexOf("function approvedDollhouseMap(",start);
+ const study=vm.runInNewContext(mapSource.slice(start,end)+"\nroomStudyMap",{
+  act:(_floor,zone)=>"open_"+zone.id+"()",roomTaskColorStats:()=>({total:0}),
+  localRoom:()=>null,h:String,floorLinks:()=>""
+ });
+ const svg=study("First floor",{
+  illustratedRoomStudy:"data:image/webp;base64,AAAA",
+  alignedIllustratedRoomStudy:"data:image/webp;base64,BBBB",
+  sharedPassageIllustration:"data:image/webp;base64,CCCC",
+  bannerAlignedIllustration:"data:image/webp;base64,DDDD"
+ },doorMap.zones);
+ assert.match(svg,/image href="data:image\/webp;base64,BBBB"/);
+ assert.match(svg,/height="239"[^>]*><image href="data:image\/webp;base64,DDDD"/);
+ assert.match(svg,/open_dining\(\)[^>]*>.*?<path d="M181 141H287V240H181Z"/);
+ assert.match(svg,/data-study-doorway="dining"[^>]*>.*?<rect x="192" y="240" width="106"/);
+ assert.doesNotMatch(svg,/CCCC|#ad6936/);
+});

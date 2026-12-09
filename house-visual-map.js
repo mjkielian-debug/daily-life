@@ -1244,9 +1244,10 @@ window.houseVisualNudgeDoorway=async function(id,dx,dy){
 // Coordinates refer to the illustration canvas, independent of the measured floor plan.
 function roomStudyMap(f,m,zones){
  const isIllustration=src=>typeof src==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(src);
- const passageArt=isIllustration(m.sharedPassageIllustration);
+ const bannerArt=isIllustration(m.bannerAlignedIllustration)&&isIllustration(m.alignedIllustratedRoomStudy);
+ const passageArt=bannerArt||isIllustration(m.sharedPassageIllustration);
  const aligned=passageArt||isIllustration(m.alignedIllustratedRoomStudy);
- const src=passageArt?m.sharedPassageIllustration:aligned?m.alignedIllustratedRoomStudy:m.illustratedRoomStudy;
+ const src=bannerArt?m.alignedIllustratedRoomStudy:passageArt?m.sharedPassageIllustration:aligned?m.alignedIllustratedRoomStudy:m.illustratedRoomStudy;
  if(!isIllustration(src))return "";
  const paths={
   kitchen:"M14 8H247V143H151V240H14Z",
@@ -1255,7 +1256,11 @@ function roomStudyMap(f,m,zones){
   living:"M139 245H343V372H166V320H137Z",
   playroom:"M14 245H129V369H14Z"
  };
- if(aligned){
+ if(bannerArt){
+  paths.kitchen="M16 8H248V139H180V239H14Z";
+  paths.dining="M181 141H287V240H181Z";
+  paths.bath="M288 141H343V240H288Z";
+ }else if(aligned){
   paths.kitchen="M16 8H248V139H122V239H14Z";
   paths.dining="M123 141H216V240H123Z";
   paths.bath="M217 141H278V240H217Z";
@@ -1270,7 +1275,7 @@ function roomStudyMap(f,m,zones){
  const doorways=[
   {room:"living",label:"Living room doorway",x:143,y:151,width:39,height:65},
   {room:"bath",label:"Bathroom door",x:222,y:146,width:38,height:70}
- ].filter(door=>!sharedPassage||door.room!=="living").map(door=>{
+ ].filter(door=>!bannerArt&&(!sharedPassage||door.room!=="living")).map(door=>{
   const zone=zones.find(z=>z.id===door.room);
   if(!zone)return "";
   const {x,width}=door;
@@ -1285,7 +1290,7 @@ function roomStudyMap(f,m,zones){
  let passage="";
  if(sharedPassage){
   // The two sides share one centerline through the wall below the dining room.
-  const x=passageArt?141:143,width=passageArt?46:39,wallY=240;
+  const x=bannerArt?192:passageArt?141:143,width=bannerArt?106:passageArt?46:39,wallY=240;
   const side=(id,y,label,height=22)=>{
    const zone=zones.find(z=>z.id===id);
    return '<a href="#" class="hvm-study-doorway" data-study-doorway="'+id+'" aria-label="'+label+
@@ -1301,8 +1306,12 @@ function roomStudyMap(f,m,zones){
    '</g>')+side("living",wallY-22,"From dining room to living room")+
    side("dining",wallY,"From living room to dining room",passageArt?49:22)+'</g>';
  }
+ // Render the updated upper rooms over the original lower rooms, keeping the
+ // wide living-room frame and birthday banner anchored to the existing art.
+ const upper=bannerArt?'<svg x="0" y="0" width="360" height="239" viewBox="0 0 360 239" overflow="hidden" pointer-events="none">'+
+  '<image href="'+m.bannerAlignedIllustration+'" width="360" height="394"/></svg>':"";
  return '<svg class="hvm-approved-svg" viewBox="0 0 360 394" role="group" aria-label="Illustrated first floor rooms">'+
-  '<image href="'+src+'" width="360" height="394"/>'+links.join("")+doorways+passage+'</svg>'+
+  '<image href="'+src+'" width="360" height="394"/>'+upper+links.join("")+doorways+passage+'</svg>'+
   floorLinks(f,m);
 }
 function approvedDollhouseMap(f,m,oldMap){
