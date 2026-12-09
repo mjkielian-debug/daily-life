@@ -239,3 +239,21 @@ test("illustrated map puts the living and bathroom links inside the marked doorw
  assert.match(svg,/data-study-doorway="living"[^>]*open_living\(\)[^>]*>.*?<rect x="143" y="151" width="39" height="65"/);
  assert.match(svg,/data-study-doorway="bath"[^>]*open_bath\(\)[^>]*>.*?<rect x="222" y="146" width="38" height="70"/);
 });
+
+test("aligned artwork uses the moved room footprints and threshold links without extra painted frames",()=>{
+ const start=mapSource.indexOf("function roomStudyMap(");
+ const end=mapSource.indexOf("function approvedDollhouseMap(",start);
+ const study=vm.runInNewContext(mapSource.slice(start,end)+"\nroomStudyMap",{
+  act:(_floor,zone)=>"open_"+zone.id+"()",roomTaskColorStats:()=>({total:0}),
+  localRoom:()=>null,h:String,floorLinks:()=>""
+ });
+ const svg=study("First floor",{
+  illustratedRoomStudy:"data:image/webp;base64,AAAA",
+  alignedIllustratedRoomStudy:"data:image/webp;base64,BBBB"
+ },doorMap.zones);
+ assert.match(svg,/image href="data:image\/webp;base64,BBBB"/);
+ assert.match(svg,/open_dining\(\)[^>]*>.*?<path d="M123 141H216V240H123Z"/);
+ assert.match(svg,/open_bath\(\)[^>]*>.*?<path d="M217 141H278V240H217Z"/);
+ assert.match(svg,/data-study-doorway="living"[^>]*open_living\(\)[^>]*>.*?<rect x="143" y="224" width="39" height="18"/);
+ assert.doesNotMatch(svg,/#583020/);
+});

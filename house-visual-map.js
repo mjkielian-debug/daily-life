@@ -1243,8 +1243,10 @@ window.houseVisualNudgeDoorway=async function(id,dx,dy){
 };
 // Coordinates refer to the illustration canvas, independent of the measured floor plan.
 function roomStudyMap(f,m,zones){
- const src=m.illustratedRoomStudy;
- if(typeof src!=="string"||!/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(src))return "";
+ const isIllustration=src=>typeof src==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(src);
+ const aligned=isIllustration(m.alignedIllustratedRoomStudy);
+ const src=aligned?m.alignedIllustratedRoomStudy:m.illustratedRoomStudy;
+ if(!isIllustration(src))return "";
  const paths={
   kitchen:"M14 8H247V143H151V240H14Z",
   bath:"M250 35H305V129H250Z",
@@ -1252,6 +1254,11 @@ function roomStudyMap(f,m,zones){
   living:"M139 245H343V372H166V320H137Z",
   playroom:"M14 245H129V369H14Z"
  };
+ if(aligned){
+  paths.kitchen="M16 8H248V139H122V239H14Z";
+  paths.dining="M123 141H216V240H123Z";
+  paths.bath="M217 141H278V240H217Z";
+ }
  const links=zones.filter(z=>paths[z.id]).map(z=>{
   const action=act(f,z),stats=roomTaskColorStats(f,z,localRoom(f,z));
   const label=z.name+(stats.total?" · "+stats.done+" of "+stats.total+" tasks complete":"");
@@ -1264,13 +1271,14 @@ function roomStudyMap(f,m,zones){
  ].map(door=>{
   const zone=zones.find(z=>z.id===door.room);
   if(!zone)return "";
-  const {x,y,width,height}=door;
+  const {x,width}=door;
+  const y=aligned?224:door.y,height=aligned?18:door.height;
   const frame="M"+x+" "+(y+height)+"V"+y+"H"+(x+width)+"V"+(y+height);
   return '<a href="#" class="hvm-study-doorway" data-study-doorway="'+door.room+'" aria-label="'+door.label+
    '" onclick="event.preventDefault();'+act(f,zone)+'"><title>'+door.label+'</title>'+
    '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" fill="#fff" fill-opacity=".001" pointer-events="all"/>'+
-   '<path d="'+frame+'" fill="none" stroke="#583020" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>'+
-   '<path d="'+frame+'" fill="none" stroke="#e0ae78" stroke-width="1.7" stroke-linejoin="round" pointer-events="none"/></a>';
+   (aligned?"":'<path d="'+frame+'" fill="none" stroke="#583020" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>'+
+   '<path d="'+frame+'" fill="none" stroke="#e0ae78" stroke-width="1.7" stroke-linejoin="round" pointer-events="none"/>')+'</a>';
  }).join("");
  return '<svg class="hvm-approved-svg" viewBox="0 0 360 394" role="group" aria-label="Illustrated first floor rooms">'+
   '<image href="'+src+'" width="360" height="394"/>'+links.join("")+doorways+'</svg>'+
