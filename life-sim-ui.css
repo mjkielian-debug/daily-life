@@ -95,7 +95,7 @@
 .life-sim-house-map-actions .life-sim-house-next{grid-column:1 / span 2;grid-row:2;width:100%;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:.68rem}
 .life-sim-house-map-actions .life-sim-house-complete{grid-column:3;grid-row:2;width:32px;min-height:28px;padding:2px;}
 .life-sim-house-map-actions .life-sim-house-queue{grid-column:4;grid-row:1 / span 2;width:32px;padding:4px}
-.house-game-dock{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.house-game-dock{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .house-game-dock .navbtn{min-height:54px;display:grid;place-items:center;align-content:center;gap:3px}
 .house-game-dock .navbtn>div{font-size:1.2rem;line-height:1}
 .house-today-panel,.house-people-panel{display:grid;gap:8px}
