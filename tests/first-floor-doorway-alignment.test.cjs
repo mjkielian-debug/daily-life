@@ -254,6 +254,8 @@ test("aligned artwork uses the moved room footprints and threshold links without
  assert.match(svg,/image href="data:image\/webp;base64,BBBB"/);
  assert.match(svg,/open_dining\(\)[^>]*>.*?<path d="M123 141H216V240H123Z"/);
  assert.match(svg,/open_bath\(\)[^>]*>.*?<path d="M217 141H278V240H217Z"/);
- assert.match(svg,/data-study-doorway="living"[^>]*open_living\(\)[^>]*>.*?<rect x="143" y="224" width="39" height="18"/);
+ assert.match(svg,/data-study-doorway="living"[^>]*open_living\(\)[^>]*>.*?<rect x="143" y="218" width="39" height="22"/);
+ assert.match(svg,/data-study-doorway="dining"[^>]*open_dining\(\)[^>]*>.*?<rect x="143" y="240" width="39" height="22"/);
+ assert.match(svg,/data-study-passage="dining-living"/);
  assert.doesNotMatch(svg,/#583020/);
 });

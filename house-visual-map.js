@@ -1265,10 +1265,11 @@ function roomStudyMap(f,m,zones){
   return '<a href="#" aria-label="'+h(label)+'" onclick="event.preventDefault();'+action+'"><title>'+h(label)+'</title><path d="'+paths[z.id]+'" fill="transparent" stroke="none"/></a>';
  });
  // These are positions on the illustrated canvas, from the marked screenshot.
+ const sharedPassage=aligned&&zones.some(z=>z.id==="dining")&&zones.some(z=>z.id==="living");
  const doorways=[
   {room:"living",label:"Living room doorway",x:143,y:151,width:39,height:65},
   {room:"bath",label:"Bathroom door",x:222,y:146,width:38,height:70}
- ].map(door=>{
+ ].filter(door=>!sharedPassage||door.room!=="living").map(door=>{
   const zone=zones.find(z=>z.id===door.room);
   if(!zone)return "";
   const {x,width}=door;
@@ -1280,8 +1281,27 @@ function roomStudyMap(f,m,zones){
    (aligned?"":'<path d="'+frame+'" fill="none" stroke="#583020" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>'+
    '<path d="'+frame+'" fill="none" stroke="#e0ae78" stroke-width="1.7" stroke-linejoin="round" pointer-events="none"/>')+'</a>';
  }).join("");
+ let passage="";
+ if(sharedPassage){
+  // The two sides share one centerline through the wall below the dining room.
+  const x=143,width=39,wallY=240;
+  const side=(id,y,label)=>{
+   const zone=zones.find(z=>z.id===id);
+   return '<a href="#" class="hvm-study-doorway" data-study-doorway="'+id+'" aria-label="'+label+
+    '" onclick="event.preventDefault();'+act(f,zone)+'"><title>'+label+'</title>'+
+    '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="22" fill="transparent" pointer-events="all"/></a>';
+  };
+  passage='<g data-study-passage="dining-living">'+
+   '<g pointer-events="none" aria-hidden="true">'+
+   '<rect x="'+x+'" y="235" width="'+width+'" height="13" fill="#ad6936"/>'+
+   '<path d="M143 238H182M143 244H182" stroke="#d69757" stroke-width="1"/>'+
+   '<path d="M143 234V249M182 234V249" stroke="#4c2b1c" stroke-width="4" stroke-linecap="round"/>'+
+   '<path d="M143 234V249M182 234V249" stroke="#d69b64" stroke-width="1.5" stroke-linecap="round"/>'+
+   '</g>'+side("living",wallY-22,"From dining room to living room")+
+   side("dining",wallY,"From living room to dining room")+'</g>';
+ }
  return '<svg class="hvm-approved-svg" viewBox="0 0 360 394" role="group" aria-label="Illustrated first floor rooms">'+
-  '<image href="'+src+'" width="360" height="394"/>'+links.join("")+doorways+'</svg>'+
+  '<image href="'+src+'" width="360" height="394"/>'+links.join("")+doorways+passage+'</svg>'+
   floorLinks(f,m);
 }
 function approvedDollhouseMap(f,m,oldMap){
