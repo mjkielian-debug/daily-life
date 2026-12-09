@@ -7,13 +7,47 @@
   function ltText(){
     return [...arguments].filter(Boolean).map(x=>String(x)).join(" · ");
   }
-  function ltIndex(){
+  function ltIndex(includeRecords){
     const rows=[],add=(kind,id,title,detail,search,action)=>rows.push({kind,id:String(id||""),title:String(title||""),detail:String(detail||""),search:String(search||title||"").toLowerCase(),action});
 
     if(typeof dailyLifeSections==="function"){
       for(const [icon,title,detail,action] of dailyLifeSections()){
         rows.push({kind:"Section",title,detail,search:ltText(title,detail).toLowerCase(),action,icon});
       }
+    }
+    if(!includeRecords)return rows;
+
+    for(const shift of state.workShifts||[]){
+      if(!shift.date)continue;
+      if([shift.start,shift.end,shift.scheduled,shift.scheduledEnd,shift.timecardVerified].some(Boolean)){
+        const detail=ltText(shift.date,shift.start,shift.end);
+        add("Work",shift.date,"UPS shift",detail,ltText("preload punches timecard hours",detail),()=>openWork(shift.date));
+      }
+      if([shift.deliveryStart,shift.deliveryEnd,shift.ssdHours,shift.ssdMiles,shift.ssdOdometerStart,shift.ssdOdometerEnd].some(Boolean)){
+        const detail=ltText(shift.date,shift.deliveryStart,shift.deliveryEnd,
+          shift.ssdHours!=null?shift.ssdHours+" hr":"",
+          shift.ssdMiles!=null?shift.ssdMiles+" mi":"");
+        add("Work",shift.date,"SSD route",detail,ltText("UPS seasonal support driver delivery hours mileage",detail),()=>openSSDRouteQuickLog(shift.date));
+      }
+    }
+    for(const pay of state.paychecks||[]){
+      if(!pay.id)continue;
+      const detail=ltText(pay.payDate,pay.periodStart,pay.periodEnd);
+      add("Work",pay.id,"UPS paycheck",detail,ltText("payroll paystub Dayforce earnings statement",detail),()=>openPaycheck(pay.id));
+    }
+    for(const block of state.itineraryBlocks||[]){
+      if(!block.id||!block.date||!block.title)continue;
+      const detail=ltText(block.date,block.start,block.end);
+      add("Schedule",block.id,block.title,detail,ltText("day flow time block",detail,block.notes),()=>openItineraryBlock(block.date,block.id));
+    }
+    for(const log of state.readingLogs||[]){
+      if(!log.id)continue;
+      const detail=ltText(log.reader,log.date,log.pages?log.pages+" pages":"");
+      add("Reading",log.id,log.book||"Reading log",detail,ltText(detail,log.notes),()=>openReading(log.reader,log.id));
+    }
+    for(const item of pantryItems()){
+      const name=pantryItemName(item);
+      if(name)add("Pantry","",name,"On hand",ltText("food on hand",item?.location),()=>openFoodHubSection("pantry"));
     }
     for(const t of state.tasks||[])add("Task",t.id,t.title,ltText(t.child,t.date,t.category,t.done?"done":"open"),ltText(t.title,t.notes,t.child,t.category,t.date),"task");
     for(const p of state.peopleProfiles||[])add("Person",p.id,p.name,ltText(p.relationship,p.birthday),ltText(p.name,p.relationship,p.birthday,p.notes,(p.interests||[]).join(" ")),"person");
@@ -28,7 +62,7 @@
     for(const a of state.schoolAssignments||[])add("School",a.id,a.title,ltText(a.child,a.course,a.due,a.status),ltText(a.title,a.child,a.course,a.status,a.notes),"school");
     for(const g of state.schoolGrades||[])add("Grade",g.id,g.course||"Grade",ltText(g.child,g.grade,g.term),ltText(g.child,g.course,g.grade,g.term,g.notes),"school");
     for(const d of state.deliveries||[])add("Delivery",d.id,d.sender||d.carrier||"Delivery",ltText(d.status,d.expectedDate,d.carrier),ltText(d.sender,d.carrier,d.status,d.notes),"delivery");
-    for(const o of state.orders||[])add("Order",o.id,o.store||"Grocery order",ltText(o.status,o.orderDate,o.deliveryTime),ltText(o.store,o.status,o.notes,(o.items||[]).map(i=>i.item).join(" ")),"order");
+    for(const o of state.orders||[])add("Order",o.id,o.store||"Grocery order",ltText(o.status,o.orderDate,o.deliveryTime),ltText(o.store,o.status,o.notes,o.orderDate,(o.items||[]).map(i=>typeof i==="string"?i:i?.item||i?.name).join(" ")),"order");
     for(const v of state.vehicles||[])add("Vehicle",v.id,[v.year,v.make,v.model].filter(Boolean).join(" ")||"Vehicle",ltText(v.mileage?Number(v.mileage).toLocaleString()+" mi":"",v.registrationDue),ltText(v.year,v.make,v.model,v.notes,v.tireTread),"vehicle");
 
     return rows;
@@ -67,11 +101,24 @@
     return ({Task:"✓",Person:"♡",Inventory:"▦",Room:"⌂",Bill:"$",Project:"✦",Event:"◷",Meal:"◇",Pet:"♢",Plant:"⌁",School:"✎",Grade:"A",Delivery:"□",Order:"🛍",Vehicle:"◇"})[kind]||"•";
   }
 
+  const searchFilters={
+    "All":null,
+    "Sections":["Section"],
+    "Work":["Work"],
+    "Schedule":["Event","Schedule","Task","School","Grade"],
+    "Food":["Meal","Order","Pantry"],
+    "Belongings":["Inventory","Room","Vehicle"],
+    "Reading":["Reading"]
+  };
+
   window.lifeSearchUpdate=function(value){
     const q=String(value||"").trim().toLowerCase(),box=document.querySelector("#lifeSearchResults");
     if(!box)return;
     const words=q.split(/\s+/).filter(Boolean);
-    const indexed=q?ltIndex():ltIndex().filter(row=>row.kind==="Section");
+    const filter=document.querySelector("#lifeSearchFilter")?.value||"All";
+    const kinds=searchFilters[filter];
+    const indexed=ltIndex(filter!=="Sections"&&(Boolean(q)||Boolean(kinds)))
+      .filter(row=>!kinds||kinds.includes(row.kind));
     const matches=indexed.map(row=>{
       const title=row.title.toLowerCase();
       const search=ltText(title,row.search,row.kind).toLowerCase();
@@ -80,19 +127,28 @@
       const wordScore=words.filter(word=>title.includes(word)).length*16;
       return {row,score:titleScore+wordScore};
     }).filter(Boolean);
-    if(q)matches.sort((a,b)=>b.score-a.score||a.row.title.localeCompare(b.row.title));
+    if(q||kinds&&filter!=="Sections"){
+      matches.sort((a,b)=>b.score-a.score||
+        (b.row.detail.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0]||"").localeCompare(a.row.detail.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0]||"")||
+        a.row.title.localeCompare(b.row.title));
+    }
     const scored=matches.slice(0,30);
 
     lifeSearchRegistry=new Map();
     box.innerHTML=scored.length?scored.map((x,i)=>{
       const key="r"+i;lifeSearchRegistry.set(key,x.row);
-      return '<button class="life-search-result" onclick="lifeSearchOpenResult(\''+key+'\')"><span class="life-search-icon">'+(x.row.icon||ltIcon(x.row.kind))+'</span><span><b>'+esc(x.row.title)+'</b><small>'+esc(x.row.kind+(x.row.detail?" · "+x.row.detail:""))+'</small></span><span>›</span></button>';
+      return '<button type="button" class="life-search-result" onclick="lifeSearchOpenResult(\''+key+'\')"><span class="life-search-icon">'+(x.row.icon||ltIcon(x.row.kind))+'</span><span><b>'+esc(x.row.title)+'</b><small>'+esc(x.row.kind+(x.row.detail?" · "+x.row.detail:""))+'</small></span><span>›</span></button>';
     }).join(""):'<div class="life-search-empty"><b>No matches</b><small>Try a shorter name or a different keyword.</small></div>';
   };
 
   window.openLifeSearch=function(){
     lifeSearchRegistry=new Map();
-    modal("Find",'<div class="stack life-search-modal"><label>Search sections and saved records<input id="lifeSearchInput" type="search" autocomplete="off" placeholder="Try meal plan, SSD, or a name" oninput="lifeSearchUpdate(this.value)"></label><div id="lifeSearchResults"></div></div>',"Close",closeModal);
+    const options=Object.keys(searchFilters).map(name=>`<option>${name}</option>`).join("");
+    modal("Find",`<div class="stack life-search-modal">
+      <label>Search sections and saved records<input id="lifeSearchInput" type="search" autocomplete="off" placeholder="Try SSD, a book title, or a date" oninput="lifeSearchUpdate(this.value)"></label>
+      <label>Show<select id="lifeSearchFilter" onchange="lifeSearchUpdate(document.getElementById('lifeSearchInput').value)">${options}</select></label>
+      <div id="lifeSearchResults"></div>
+    </div>`,"Close",closeModal);
     lifeSearchUpdate("");
   };
 })();
