@@ -225,3 +225,17 @@ test("one-door-at-a-time edit controls stay hidden unless requested and use priv
  assert.match(css,/\.hvm-door-adjuster/);
  assert.match(css,/\.hvm-doorway-portal\.is-aligning/);
 });
+
+test("illustrated map puts the living and bathroom links inside the marked doorway frames",()=>{
+ const start=mapSource.indexOf("function roomStudyMap(");
+ const end=mapSource.indexOf("function approvedDollhouseMap(",start);
+ const studyContext={
+  act:(_floor,zone)=>"open_"+zone.id+"()",
+  roomTaskColorStats:()=>({total:0}),localRoom:()=>null,
+  h:String,floorLinks:()=>""
+ };
+ const study=vm.runInNewContext(mapSource.slice(start,end)+"\nroomStudyMap",studyContext);
+ const svg=study("First floor",{illustratedRoomStudy:"data:image/webp;base64,AAAA"},doorMap.zones);
+ assert.match(svg,/data-study-doorway="living"[^>]*open_living\(\)[^>]*>.*?<rect x="143" y="151" width="39" height="65"/);
+ assert.match(svg,/data-study-doorway="bath"[^>]*open_bath\(\)[^>]*>.*?<rect x="222" y="146" width="38" height="70"/);
+});

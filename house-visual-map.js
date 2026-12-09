@@ -1257,8 +1257,23 @@ function roomStudyMap(f,m,zones){
   const label=z.name+(stats.total?" · "+stats.done+" of "+stats.total+" tasks complete":"");
   return '<a href="#" aria-label="'+h(label)+'" onclick="event.preventDefault();'+action+'"><title>'+h(label)+'</title><path d="'+paths[z.id]+'" fill="transparent" stroke="none"/></a>';
  });
+ // These are positions on the illustrated canvas, from the marked screenshot.
+ const doorways=[
+  {room:"living",label:"Living room doorway",x:143,y:151,width:39,height:65},
+  {room:"bath",label:"Bathroom door",x:222,y:146,width:38,height:70}
+ ].map(door=>{
+  const zone=zones.find(z=>z.id===door.room);
+  if(!zone)return "";
+  const {x,y,width,height}=door;
+  const frame="M"+x+" "+(y+height)+"V"+y+"H"+(x+width)+"V"+(y+height);
+  return '<a href="#" class="hvm-study-doorway" data-study-doorway="'+door.room+'" aria-label="'+door.label+
+   '" onclick="event.preventDefault();'+act(f,zone)+'"><title>'+door.label+'</title>'+
+   '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" fill="#fff" fill-opacity=".001" pointer-events="all"/>'+
+   '<path d="'+frame+'" fill="none" stroke="#583020" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>'+
+   '<path d="'+frame+'" fill="none" stroke="#e0ae78" stroke-width="1.7" stroke-linejoin="round" pointer-events="none"/></a>';
+ }).join("");
  return '<svg class="hvm-approved-svg" viewBox="0 0 360 394" role="group" aria-label="Illustrated first floor rooms">'+
-  '<image href="'+src+'" width="360" height="394"/>'+links.join("")+'</svg>'+
+  '<image href="'+src+'" width="360" height="394"/>'+links.join("")+doorways+'</svg>'+
   floorLinks(f,m);
 }
 function approvedDollhouseMap(f,m,oldMap){
