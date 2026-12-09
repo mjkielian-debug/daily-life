@@ -259,3 +259,23 @@ test("aligned artwork uses the moved room footprints and threshold links without
  assert.match(svg,/data-study-passage="dining-living"/);
  assert.doesNotMatch(svg,/#583020/);
 });
+
+test("finished passage artwork supplies the visible opening, with links on both sides",()=>{
+ const start=mapSource.indexOf("function roomStudyMap(");
+ const end=mapSource.indexOf("function approvedDollhouseMap(",start);
+ const study=vm.runInNewContext(mapSource.slice(start,end)+"\nroomStudyMap",{
+  act:(_floor,zone)=>"open_"+zone.id+"()",roomTaskColorStats:()=>({total:0}),
+  localRoom:()=>null,h:String,floorLinks:()=>""
+ });
+ const svg=study("First floor",{
+  illustratedRoomStudy:"data:image/webp;base64,AAAA",
+  alignedIllustratedRoomStudy:"data:image/webp;base64,BBBB",
+  sharedPassageIllustration:"data:image/webp;base64,CCCC"
+ },doorMap.zones);
+ assert.match(svg,/image href="data:image\/webp;base64,CCCC"/);
+ assert.match(svg,/data-study-passage="dining-living"/);
+ assert.match(svg,/data-study-doorway="living"[^>]*open_living\(\)/);
+ assert.match(svg,/data-study-doorway="dining"[^>]*open_dining\(\)/);
+ assert.match(svg,/data-study-doorway="dining"[^>]*>.*?<rect x="141" y="240" width="46" height="49"/);
+ assert.doesNotMatch(svg,/#ad6936/);
+});

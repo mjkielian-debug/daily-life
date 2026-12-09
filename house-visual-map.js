@@ -1244,8 +1244,9 @@ window.houseVisualNudgeDoorway=async function(id,dx,dy){
 // Coordinates refer to the illustration canvas, independent of the measured floor plan.
 function roomStudyMap(f,m,zones){
  const isIllustration=src=>typeof src==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(src);
- const aligned=isIllustration(m.alignedIllustratedRoomStudy);
- const src=aligned?m.alignedIllustratedRoomStudy:m.illustratedRoomStudy;
+ const passageArt=isIllustration(m.sharedPassageIllustration);
+ const aligned=passageArt||isIllustration(m.alignedIllustratedRoomStudy);
+ const src=passageArt?m.sharedPassageIllustration:aligned?m.alignedIllustratedRoomStudy:m.illustratedRoomStudy;
  if(!isIllustration(src))return "";
  const paths={
   kitchen:"M14 8H247V143H151V240H14Z",
@@ -1284,21 +1285,21 @@ function roomStudyMap(f,m,zones){
  let passage="";
  if(sharedPassage){
   // The two sides share one centerline through the wall below the dining room.
-  const x=143,width=39,wallY=240;
-  const side=(id,y,label)=>{
+  const x=passageArt?141:143,width=passageArt?46:39,wallY=240;
+  const side=(id,y,label,height=22)=>{
    const zone=zones.find(z=>z.id===id);
    return '<a href="#" class="hvm-study-doorway" data-study-doorway="'+id+'" aria-label="'+label+
     '" onclick="event.preventDefault();'+act(f,zone)+'"><title>'+label+'</title>'+
-    '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="22" fill="transparent" pointer-events="all"/></a>';
+    '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" fill="transparent" pointer-events="all"/></a>';
   };
   passage='<g data-study-passage="dining-living">'+
-   '<g pointer-events="none" aria-hidden="true">'+
+   (passageArt?"":'<g pointer-events="none" aria-hidden="true">'+
    '<rect x="'+x+'" y="235" width="'+width+'" height="13" fill="#ad6936"/>'+
    '<path d="M143 238H182M143 244H182" stroke="#d69757" stroke-width="1"/>'+
    '<path d="M143 234V249M182 234V249" stroke="#4c2b1c" stroke-width="4" stroke-linecap="round"/>'+
    '<path d="M143 234V249M182 234V249" stroke="#d69b64" stroke-width="1.5" stroke-linecap="round"/>'+
-   '</g>'+side("living",wallY-22,"From dining room to living room")+
-   side("dining",wallY,"From living room to dining room")+'</g>';
+   '</g>')+side("living",wallY-22,"From dining room to living room")+
+   side("dining",wallY,"From living room to dining room",passageArt?49:22)+'</g>';
  }
  return '<svg class="hvm-approved-svg" viewBox="0 0 360 394" role="group" aria-label="Illustrated first floor rooms">'+
   '<image href="'+src+'" width="360" height="394"/>'+links.join("")+doorways+passage+'</svg>'+
