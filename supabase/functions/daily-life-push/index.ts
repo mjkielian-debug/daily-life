@@ -111,9 +111,9 @@ function dueItems(state: any,now: Date,timeZone: string,entryRows: any[]=[]){
  if(work.expected){
    if(work.end!==null){
      const home=work.end+commute;
-     if(home<bedtime-10)add("routine:after-work",home,"Home from work · meal + personal care","Heat your prepared meal; shower or freshen up, and reset for tomorrow.");
+     if(home<bedtime-10)add("routine:after-work",home,"Home from work · meal + personal care","Heat your prepared meal; shower or freshen up, and check dishes, laundry and litter if there is time.");
    }else{
-     add("routine:after-work",Math.min(15*60+45,bedtime-40),"After-work check-in","If you are home, have your prepared meal and freshen up. If still working, do these after your shift.");
+     add("routine:after-work",Math.min(15*60+45,bedtime-40),"After-work check-in","If home, have your meal, freshen up and check essential chores. If working, do these after your shift.");
    }
  }
  if(itinerary.nightRoutine?.enabled!==false){
@@ -164,6 +164,36 @@ function dueItems(state: any,now: Date,timeZone: string,entryRows: any[]=[]){
    if(at!==null){add(key,at,title,[e.location,e.child].filter(Boolean).join(" · ")||"Scheduled event.",5,10);continue;}
    if(type==="birthday")add(key,Math.min(Math.max(offWake,540),bedtime-60),title,"Birthday today.");
    if(type==="chore"&&!work.expected)add(key,Math.max(offWake+60,600),title,"Household routine for today.");
+ }
+ // Recurring routines are read from settings rather than the stale generated plan.
+ const school=itinerary.schoolReminderCalendar;
+ const isSchoolDay=school?.from<=today&&today<=school?.through&&
+   !arr(school.noSchool).some(r=>r.from<=today&&today<=r.through)&&
+   !events.some(e=>!inactive(e)&&/^(no school|schools? not in session|school closed)/i.test(String(e.title||"")));
+ const pickup=itinerary.schoolPickupRoutine;
+ if(isSchoolDay&&pickup?.enabled===true&&arr(pickup.weekdays).includes(weekday(today))){
+   add("routine:school-pickup",mins(pickup.leaveHome),"School pickup · 2:52 PM",
+     work.expected&&(work.end===null||work.end>=(mins(pickup.leaveHome)??880))?
+       "If still working, confirm your backup has pickup covered. Otherwise leave for school.":"Leave for school at your saved pickup departure time.",5,0);
+ }
+ const transport=itinerary.schoolMorningTransport;
+ if(isSchoolDay&&!work.expected&&transport?.enabled===true&&arr(transport.weekdays).includes(weekday(today))){
+   add("routine:school-morning",Math.max(0,(mins(transport.youngerBus)??435)-60),
+     "School morning · kids ready for bus","Get the kids ready for the bus and Leo's school departure.");
+ }
+ const dailyReset=work.expected?(work.end!==null?work.end+commute+45:null):Math.max(offWake+120,600);
+ if(dailyReset!==null&&dailyReset<bedtime-30){
+   add("routine:household-reset",dailyReset,"Quick household reset",
+     "Check dishes, laundry and the litter boxes. Keep it short; protect your rest.");
+ }
+ for(const r of arr(state?.settings?.recurringTasks)){
+   if(r.recurrence!=="monthly"||Number(today.slice(8,10))!==Number(r.dayOfMonth))continue;
+   if(!/flea/i.test(String(r.title||"")))continue;
+   const at=work.expected?Math.min(15*60+45,bedtime-40):Math.max(offWake+60,540);
+   add("routine:monthly-flea-check",at,"Cats · monthly flea-treatment check","Check the last treatment and product dosing interval before applying anything.");
+ }
+ if(weekday(today)===0&&!work.expected){
+   add("routine:sunday-litter",Math.max(offWake+60,540),"Sunday litter reset","Empty the robot and scoop the regular boxes.");
  }
  // Only explicit, still-current Day Flow tasks not already delivered as live events.
  // Avoid generated gap chores, guessed work estimates and cached personal routines.
