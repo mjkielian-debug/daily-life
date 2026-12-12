@@ -36,92 +36,144 @@ async function authorizedUser(req: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   return error ? null : data.user;
 }
-const validClock = (value: unknown) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
-function preloadStartForDate(rows: any[], state: any, today: string): string | null {
-  const dated = rows.length ? rows.map(row => row.payload || {}) :
-    (Array.isArray(state?.workShifts) ? state.workShifts.filter((shift: any) => shift.date === today) : []);
-  const candidates = dated.filter((shift: any) =>
-    !["off", "cancelled", "canceled"].includes(String(shift.status || "").toLowerCase()) &&
-    (!shift.job || /preload/i.test(String(shift.job))) &&
-    (validClock(shift.start) || validClock(shift.scheduled)));
-  const times = candidates.map((shift: any) => validClock(shift.start) ? String(shift.start) : String(shift.scheduled)).sort();
-  return times[0] || null;
-}
-function dueItems(state: any, now: Date, timeZone: string, shiftRows: any[] = []) {
-  const p = localParts(now, timeZone);
-  const today = `${p.year}-${p.month}-${p.day}`;
-  const current = `${p.hour}:${p.minute}`;
-  const preloadStart = preloadStartForDate(shiftRows, state, today);
-  const hasCombinedBrushHabit = (Array.isArray(state?.habits) ? state.habits : []).some((h: any) =>
-    h.id === "starter-habit-brush-teeth" && h.status === "active" && h.reminderEnabled === true &&
-    today >= String(h.reminderStartDate || "") && today <= String(h.reminderEndDate || "9999-12-31"));
-  const out: Array<{key: string; dueDate: string; title: string; body: string}> = [];
-  for (const routine of Array.isArray(state?.petCareRoutines) ? state.petCareRoutines : []) {
-    if (routine?.active === false || routine?.notify !== true || !routine?.id || routine?.nextDate !== today) continue;
-    if (current < dueTime(routine.notifyTime)) continue;
-    out.push({
-      key: `pet-care:${routine.id}`, dueDate: today,
-      title: String(routine.title || "Pet care reminder").slice(0, 120),
-      body: String(routine.notes || "Due today in Daily Life.").slice(0, 220)
-    });
-  }
-  for (const item of Array.isArray(state?.dailyLifeNotificationSchedule) ? state.dailyLifeNotificationSchedule : []) {
-    if (!item?.id || item.date !== today || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.start || ""))) continue;
-    const [hour, minute] = String(item.start).split(":").map(Number);
-    const startMinute = hour * 60 + minute;
-    const currentMinute = Number(p.hour) * 60 + Number(p.minute);
-    if (currentMinute < startMinute - 5 || currentMinute > startMinute + 5) continue;
-    out.push({
-      key: `flow:${item.id}`, dueDate: today,
-      title: String(item.title || "Daily Life schedule").slice(0, 120),
-      body: "Coming up in your Day Flow."
-    });
-  }
-  for (const task of Array.isArray(state?.tasks) ? state.tasks : []) {
-    if (task?.done || task?.notificationsEnabled !== true || !task?.id || task?.date !== today) continue;
-    if (current < dueTime(task.notifyTime)) continue;
-    out.push({
-      key: `task:${task.id}`, dueDate: today,
-      title: String(task.title || "Daily Life reminder").slice(0, 120),
-      body: String(task.notes || "Due today in Daily Life.").slice(0, 220)
-    });
-  }
-  for (const habit of Array.isArray(state?.habits) ? state.habits : []) {
-    if (!habit?.id || habit.status !== "active" || habit.reminderEnabled !== true) continue;
-    const startDate = String(habit.reminderStartDate || "");
-    const endDate = String(habit.reminderEndDate || "9999-12-31");
-    let reminderTime = String(habit.reminderTime || "");
-    const workLinkedBrush = ["starter-habit-brush-teeth", "habit-brush-teeth"].includes(habit.id);
-    if (preloadStart && workLinkedBrush) {
-      // Prefer the combined habit on workdays rather than sending two morning reminders.
-      if (habit.id === "habit-brush-teeth" && hasCombinedBrushHabit) continue;
-      const [workHour, workMinute] = preloadStart.split(":").map(Number);
-      const beforeWork = Math.max(0, workHour * 60 + workMinute - 30);
-      reminderTime = `${String(Math.floor(beforeWork / 60)).padStart(2, "0")}:${String(beforeWork % 60).padStart(2, "0")}`;
-      if (current >= preloadStart) continue;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) continue;
-    if (today < startDate || today > endDate || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)) continue;
-    const [hour, minute] = reminderTime.split(":").map(Number);
-    const reminderMinute = hour * 60 + minute;
-    const currentMinute = Number(p.hour) * 60 + Number(p.minute);
-    if (currentMinute < reminderMinute - 5 || currentMinute > reminderMinute + 5) continue;
-    const alreadyRecorded = (Array.isArray(state?.habitLogs) ? state.habitLogs : []).some((log: any) =>
-      String(log?.habitId || "") === String(habit.id) && log?.localDate === today
-    );
-    if (alreadyRecorded) continue;
-    const cue = workLinkedBrush
-      ? "After I get up and before I leave for work."
-      : String(habit.cue || "").trim();
-    const minimum = String(habit.minimum || "").trim();
-    out.push({
-      key: `habit:${habit.id}`, dueDate: today,
-      title: (`Habit: ${String(habit.name || "Practice").trim()}`).slice(0, 120),
-      body: ((minimum ? `Small version: ${minimum}` : cue ? `Cue: ${cue}` : "A small practice for today.") +
-        (cue && minimum ? ` · Cue: ${cue}` : "")).slice(0, 220)
-    });
-  }
-  return out;
+function dueItems(state: any,now: Date,timeZone: string,entryRows: any[]=[]){
+ const p=localParts(now,timeZone),today=`${p.year}-${p.month}-${p.day}`, current=Number(p.hour)*60+Number(p.minute);
+ const dateOffset=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+ const tomorrow=dateOffset(today,1), weekday=d=>new Date(d+"T12:00:00Z").getUTCDay();
+ const arr=x=>Array.isArray(x)?x:[];
+ const mins=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(x||""))?Number(x.slice(0,2))*60+Number(x.slice(3)):null;
+ const label=n=>`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`;
+ const inactive=x=>["off","cancelled","canceled","deleted","archived","skipped"].includes(String(x.status||"").toLowerCase());
+ const complete=x=>x.done===true||["completed","done"].includes(String(x.status||"").toLowerCase());
+ const itinerary=state?.settings?.itinerary||{}, workdays=arr(itinerary.workWeekdays);
+ const rowsOn=(d,c)=>entryRows.filter(r=>r.local_date===d&&c.includes(r.category));
+ const getShifts=d=>{
+   const cloud=rowsOn(d,["work_shift","work_schedule_override"]).map(r=>r.payload||{});
+   return cloud.length?cloud:arr(state?.workShifts).filter(s=>s.date===d);
+ };
+ const shiftInfo=d=>{
+   const shifts=getShifts(d), preload=shifts.filter(s=>!s.job||/preload/i.test(String(s.job)));
+   const active=preload.filter(s=>!inactive(s));
+   const actual=active.map(s=>mins(s.start)).filter(x=>x!==null);
+   const planned=active.map(s=>mins(s.scheduled)).filter(x=>x!==null);
+   const start=actual.length?Math.min(...actual):planned.length?Math.min(...planned):null;
+   const explicitOff=start===null&&preload.some(s=>inactive(s));
+   const expected=start!==null||(!explicitOff&&workdays.includes(weekday(d)));
+   const allActive=shifts.filter(s=>!inactive(s));
+   const end=allActive.length&&allActive.every(s=>complete(s)&&mins(s.end??s.deliveryEnd)!==null)?Math.max(...allActive.map(s=>mins(s.end??s.deliveryEnd))):null;
+   // A completed preload alone is not a verified end of a seasonal delivery day.
+   const seasonal=arr(state?.employmentProfiles).some(e=>e.ssd?.offStreetSeasonStart<=d&&d<=e.ssd?.offStreetSeasonEnd);
+   const finalEnd=seasonal&&!allActive.some(s=>/ssd|delivery/i.test(String(s.job||"")))?null:end;
+   return {start,expected,explicitOff,end:finalEnd};
+ };
+ const work=shiftInfo(today),next=shiftInfo(tomorrow);
+ const lead=Number(itinerary.workMorningRoutine?.leadMinutes||itinerary.morningLeadMinutes||60);
+ const offWake=mins(itinerary.wakeByWeekday?.[weekday(today)])??mins(itinerary.nonWorkDayStart)??480;
+ const wake=work.start!==null?Math.max(0,work.start-lead):!work.expected?offWake:null;
+ const commute=Number(itinerary.workMorningRoutine?.commuteMinutes||15);
+ const leave=work.start===null?null:Math.max(0,work.start-commute);
+ const override=itinerary.reminderBedtimeOverride;
+ const peakBed=override?.through>=today&&override?.from<=today?mins(override.time):null;
+ const nextSleep=next.start===null?null:Math.max(0,1440+next.start-lead-Math.round(Number(itinerary.sleepTargetHours||8)*60));
+ const preferred=mins(itinerary.preferredBedtimeStart)??1200;
+ const bedtime=Math.min(peakBed!==null&&(work.expected||next.expected)?peakBed:preferred,nextSleep??1440);
+ const out=[],seen=new Set();
+ const add=(key,at,title,body="",late=5,early=0)=>{
+   if(at===null||!Number.isFinite(at)||at<0||at>=1440||current<at-early||current>at+late||seen.has(key))return;
+   seen.add(key);out.push({key,dueDate:today,title:String(title).slice(0,120),body:String(body).slice(0,220)});
+ };
+ const enabledHabits=arr(state?.habits).filter(h=>h.id&&h.status==="active"&&h.reminderEnabled===true&&h.reminderStartDate<=today&&today<=(h.reminderEndDate||"9999-12-31"));
+ const doneHabit=ids=>arr(state?.habitLogs).some(l=>ids.includes(l.habitId)&&l.localDate===today);
+ const brushIds=["starter-habit-brush-teeth","habit-brush-teeth"],waterIds=["starter-habit-drink-water","habit-drink-water"];
+ const hasBrush=enabledHabits.some(h=>brushIds.includes(h.id)),hasWater=enabledHabits.some(h=>waterIds.includes(h.id));
+ if(wake!==null){
+   if(work.start!==null){
+     const hygiene=arr(itinerary.workMorningRoutine?.steps).find(s=>s.key==="hygiene");
+     const hygieneAt=Math.max(wake,work.start+Number(hygiene?.from??-55));
+     if(hasBrush&&!doneHabit(brushIds))add("habit:starter-habit-brush-teeth",hygieneAt,"Morning hygiene + hair","Brush teeth, floss, mouthwash, wash face, hair and deodorant.",5,0);
+     add("routine:work-prep",Math.max(wake,work.start-25),"Breakfast + pack for UPS","Eat your prepared breakfast. Bring lunch, protein shake, water, earbuds and work things.");
+     add("routine:work-leave",leave,"Leave for UPS",`Recorded start: ${label(work.start)}. Leave time includes your commute buffer.`);
+   }else{
+     if(hasBrush&&!doneHabit(brushIds))add("habit:starter-habit-brush-teeth",wake,"Morning hygiene","Brush teeth, wash face and get ready for the day.");
+   }
+   if(hasWater&&!doneHabit(waterIds)&&itinerary.hydrationRoutine?.enabled!==false){
+     const hydration=itinerary.hydrationRoutine||{},first=wake+Number(hydration.firstAfterWakeMinutes||225),second=wake+Number(hydration.secondAfterWakeMinutes||465);
+     const final=Math.min(mins(hydration.finalBy)??1080,bedtime-45);
+     add("habit:starter-habit-drink-water",first,"Water check · Bottle 1 of 3","Take a few sips or refill when it is safe to do so.");
+     if(second<final-45)add("habit:habit-drink-water",second,"Water check · Bottle 2 of 3","Check your progress toward your daily water goal.");
+     if(final>first+60)add("routine:water-final",final,"Water check · Daily goal","Check what you have had today; no need to force extra water.");
+   }
+ }
+ if(work.expected&&work.start===null){
+   // No guessed wake-up alarms when the new UPS schedule has not been entered.
+   add("routine:unknown-work-start",Math.min(16*60,bedtime-60),"Check your next UPS start time","No confirmed start is saved for today. Add the current schedule so morning reminders can adjust.");
+ }
+ if(work.expected){
+   if(work.end!==null){
+     const home=work.end+commute;
+     if(home<bedtime-10)add("routine:after-work",home,"Home from work · meal + personal care","Heat your prepared meal; shower or freshen up, and reset for tomorrow.");
+   }else{
+     add("routine:after-work",Math.min(15*60+45,bedtime-40),"After-work check-in","If you are home, have your prepared meal and freshen up. If still working, do these after your shift.");
+   }
+ }
+ if(itinerary.nightRoutine?.enabled!==false){
+   add("routine:wind-down",Math.max(0,bedtime-30),"Wind down + evening teeth","If you are home, brush teeth, prepare clothes and lunch, set your alarm and get ready for bed.");
+ }
+ // Explicitly enabled independent habits and task alerts retain their chosen times.
+ for(const h of enabledHabits){
+   if([...brushIds,...waterIds].includes(h.id)||doneHabit([h.id]))continue;
+   add(`habit:${h.id}`,mins(h.reminderTime),`Habit: ${h.name||"Practice"}`,h.minimum||h.cue||"Due today.");
+ }
+ for(const r of arr(state?.petCareRoutines)){
+   if(r.active===false||r.notify!==true||!r.id||r.nextDate!==today)continue;
+   add(`pet-care:${r.id}`,mins(r.notifyTime)??540,r.title||"Pet care reminder",r.notes||"Due today.",60);
+ }
+ const merge=(base,cloud)=>{
+   const map=new Map();
+   const key=x=>x.cloudEntryId||x.id||`${x.date}|${x.title}|${x.startTime||""}`;
+   for(const x of base)map.set(key(x),x);
+   for(const r of cloud){const x={...r.payload,cloudEntryId:r.id,date:r.payload?.date||r.local_date};map.set(key(x),x);}
+   return [...map.values()];
+ };
+ const tasks=merge(arr(state?.tasks).filter(x=>x.date===today),rowsOn(today,["task","archived_task"]));
+ for(const t of tasks){
+   if(t.notificationsEnabled!==true||complete(t)||inactive(t))continue;
+   add(`task:${t.id||t.cloudEntryId}`,mins(t.notifyTime)??540,t.title||"Task reminder",t.notes||"Due today.",30);
+ }
+ const events=merge(arr(state?.events).filter(x=>x.date===today),rowsOn(today,["event","school_event"]));
+ const eventSeen=new Set();
+ for(const e of events){
+   if(inactive(e)||complete(e))continue;
+   const title=String(e.title||""),type=String(e.type||"").toLowerCase(),at=mins(e.startTime),end=mins(e.endTime);
+   if(!title)continue;
+   const dedup=`${title.toLowerCase().trim()}|${e.startTime||""}`;
+   if(eventSeen.has(dedup))continue;eventSeen.add(dedup);
+   const key=`event:${e.id||e.cloudEntryId||dedup}`;
+   if(type==="meal"){
+     // Workday meals are handled by prep/home alerts instead of stale clock times.
+     if(work.expected)continue;
+     if(at!==null&&at>=offWake&&at<bedtime)add(key,at,title,"Meal reminder from your saved plan.");
+     continue;
+   }
+   if(type==="fitness"){
+     // No mandatory workout during a long workday or at the old 3 AM time.
+     if(work.expected)continue;
+     if(wake!==null)add(key,Math.max(wake+60,at??0),title,"Optional movement when you have energy.");
+     continue;
+   }
+   if(at!==null){add(key,at,title,[e.location,e.child].filter(Boolean).join(" · ")||"Scheduled event.",5,10);continue;}
+   if(type==="birthday")add(key,Math.min(Math.max(offWake,540),bedtime-60),title,"Birthday today.");
+   if(type==="chore"&&!work.expected)add(key,Math.max(offWake+60,600),title,"Household routine for today.");
+ }
+ // Only explicit, still-current Day Flow tasks not already delivered as live events.
+ // Avoid generated gap chores, guessed work estimates and cached personal routines.
+ for(const item of arr(state?.dailyLifeNotificationSchedule)){
+   if(item.date!==today||item.kind!=="task"||!String(item.id||"").startsWith("task:"))continue;
+   const task=tasks.find(t=>item.id===`task:${t.id}`||item.id===`task:${t.cloudEntryId}`);
+   if(!task||complete(task)||inactive(task)||task.notificationsEnabled===true||work.expected)continue;
+   const at=mins(item.start);if(at!==null&&at>=offWake&&at<bedtime)add(`flow:${item.id}`,at,item.title,"Scheduled in Day Flow.");
+ }
+ return out;
 }
 
 Deno.serve(async (req: Request) => {
@@ -178,11 +230,14 @@ Deno.serve(async (req: Request) => {
       const timeZone = String(timezoneByUser.get(snapshot.owner_user_id) || "America/Chicago");
       const local = localParts(now, timeZone);
       const localDate = `${local.year}-${local.month}-${local.day}`;
-      const { data: shiftRows, error: shiftError } = await supabase.from("life_entries")
-        .select("payload").eq("owner_user_id", snapshot.owner_user_id)
-        .eq("local_date", localDate).in("category", ["work_shift", "work_schedule_override"]);
-      if (shiftError) throw shiftError;
-      for (const reminder of dueItems(snapshot.state, now, timeZone, shiftRows || [])) {
+      const nextDay = new Date(localDate + "T12:00:00Z");
+      nextDay.setUTCDate(nextDay.getUTCDate()+1);
+      const { data: entryRows, error: entryError } = await supabase.from("life_entries")
+        .select("id,category,local_date,payload").eq("owner_user_id", snapshot.owner_user_id)
+        .gte("local_date", localDate).lte("local_date", nextDay.toISOString().slice(0,10))
+        .in("category", ["work_shift","work_schedule_override","event","school_event","task","archived_task"]);
+      if (entryError) throw entryError;
+      for (const reminder of dueItems(snapshot.state, now, timeZone, entryRows || [])) {
         const { data: claimed, error: claimError } = await supabase.from("daily_life_push_dispatch_log")
           .insert({ owner_user_id: snapshot.owner_user_id, reminder_key: reminder.key, due_date: reminder.dueDate })
           .select("reminder_key").maybeSingle();
