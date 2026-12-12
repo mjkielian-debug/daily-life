@@ -36,10 +36,25 @@ async function authorizedUser(req: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   return error ? null : data.user;
 }
-function dueItems(state: any, now: Date, timeZone: string) {
+const validClock = (value: unknown) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
+function preloadStartForDate(rows: any[], state: any, today: string): string | null {
+  const dated = rows.length ? rows.map(row => row.payload || {}) :
+    (Array.isArray(state?.workShifts) ? state.workShifts.filter((shift: any) => shift.date === today) : []);
+  const candidates = dated.filter((shift: any) =>
+    !["off", "cancelled", "canceled"].includes(String(shift.status || "").toLowerCase()) &&
+    (!shift.job || /preload/i.test(String(shift.job))) &&
+    (validClock(shift.start) || validClock(shift.scheduled)));
+  const times = candidates.map((shift: any) => validClock(shift.start) ? String(shift.start) : String(shift.scheduled)).sort();
+  return times[0] || null;
+}
+function dueItems(state: any, now: Date, timeZone: string, shiftRows: any[] = []) {
   const p = localParts(now, timeZone);
   const today = `${p.year}-${p.month}-${p.day}`;
   const current = `${p.hour}:${p.minute}`;
+  const preloadStart = preloadStartForDate(shiftRows, state, today);
+  const hasCombinedBrushHabit = (Array.isArray(state?.habits) ? state.habits : []).some((h: any) =>
+    h.id === "starter-habit-brush-teeth" && h.status === "active" && h.reminderEnabled === true &&
+    today >= String(h.reminderStartDate || "") && today <= String(h.reminderEndDate || "9999-12-31"));
   const out: Array<{key: string; dueDate: string; title: string; body: string}> = [];
   for (const routine of Array.isArray(state?.petCareRoutines) ? state.petCareRoutines : []) {
     if (routine?.active === false || routine?.notify !== true || !routine?.id || routine?.nextDate !== today) continue;
@@ -75,7 +90,16 @@ function dueItems(state: any, now: Date, timeZone: string) {
     if (!habit?.id || habit.status !== "active" || habit.reminderEnabled !== true) continue;
     const startDate = String(habit.reminderStartDate || "");
     const endDate = String(habit.reminderEndDate || "9999-12-31");
-    const reminderTime = String(habit.reminderTime || "");
+    let reminderTime = String(habit.reminderTime || "");
+    const workLinkedBrush = ["starter-habit-brush-teeth", "habit-brush-teeth"].includes(habit.id);
+    if (preloadStart && workLinkedBrush) {
+      // Prefer the combined habit on workdays rather than sending two morning reminders.
+      if (habit.id === "habit-brush-teeth" && hasCombinedBrushHabit) continue;
+      const [workHour, workMinute] = preloadStart.split(":").map(Number);
+      const beforeWork = Math.max(0, workHour * 60 + workMinute - 30);
+      reminderTime = `${String(Math.floor(beforeWork / 60)).padStart(2, "0")}:${String(beforeWork % 60).padStart(2, "0")}`;
+      if (current >= preloadStart) continue;
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) continue;
     if (today < startDate || today > endDate || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)) continue;
     const [hour, minute] = reminderTime.split(":").map(Number);
@@ -86,7 +110,9 @@ function dueItems(state: any, now: Date, timeZone: string) {
       String(log?.habitId || "") === String(habit.id) && log?.localDate === today
     );
     if (alreadyRecorded) continue;
-    const cue = String(habit.cue || "").trim();
+    const cue = workLinkedBrush
+      ? "After I get up and before I leave for work."
+      : String(habit.cue || "").trim();
     const minimum = String(habit.minimum || "").trim();
     out.push({
       key: `habit:${habit.id}`, dueDate: today,
@@ -150,7 +176,13 @@ Deno.serve(async (req: Request) => {
       const userSubs = subscriptionsByUser.get(snapshot.owner_user_id) || [];
       if (!userSubs.length) continue;
       const timeZone = String(timezoneByUser.get(snapshot.owner_user_id) || "America/Chicago");
-      for (const reminder of dueItems(snapshot.state, now, timeZone)) {
+      const local = localParts(now, timeZone);
+      const localDate = `${local.year}-${local.month}-${local.day}`;
+      const { data: shiftRows, error: shiftError } = await supabase.from("life_entries")
+        .select("payload").eq("owner_user_id", snapshot.owner_user_id)
+        .eq("local_date", localDate).in("category", ["work_shift", "work_schedule_override"]);
+      if (shiftError) throw shiftError;
+      for (const reminder of dueItems(snapshot.state, now, timeZone, shiftRows || [])) {
         const { data: claimed, error: claimError } = await supabase.from("daily_life_push_dispatch_log")
           .insert({ owner_user_id: snapshot.owner_user_id, reminder_key: reminder.key, due_date: reminder.dueDate })
           .select("reminder_key").maybeSingle();
