@@ -582,8 +582,8 @@ function spiritualityYuleLesson(){
  return '<section class="spiritual-guide-season"><h4>Yule and the returning light</h4>'+
   '<p>Yule draws on older midwinter traditions. Today, many Pagans and Wiccans use it to mark the longest night and welcome the slow return of daylight. Customs vary across communities.</p>'+
   '<figure class="spiritual-lesson-visual" aria-label="Daylight gets shorter, reaches its shortest day at the solstice, then gradually lasts longer."><div class="spiritual-lesson-visual-flow" aria-hidden="true">'+
-  '<div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌘</span><b>Shorter days</b></div>'+
-  '<span class="spiritual-lesson-visual-link">›</span><div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌑</span><b>Shortest day</b></div>'+
+  '<div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌇</span><b>Shorter days</b></div>'+
+  '<span class="spiritual-lesson-visual-link">›</span><div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">❄️</span><b>Shortest day</b></div>'+
   '<span class="spiritual-lesson-visual-link">›</span><div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌅</span><b>Longer days</b></div></div></figure>'+
   '<p><b>Explain it to a child.</b> “Today the sun is up for the shortest time all year. After today, the sun will stay up a little longer. Some people celebrate by bringing a little extra light into their homes.”</p>'+
   '<p><b>Traditions you can try.</b> Use a battery candle to welcome back the light, or make a paper evergreen wreath to notice what stays green in winter. Pick one and say what it reminds you of.</p>'+
