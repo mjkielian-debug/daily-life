@@ -82,7 +82,7 @@ const SPIRITUAL_WHEEL=[
  {id:"lughnasadh",name:"Lughnasadh / first harvest",date:[8,1],about:"A first-harvest festival in some Pagan calendars; names and customs vary.",practice:"Notice the labor, people, land, and resources behind something you receive."},
  {id:"autumn-equinox",name:"Autumn equinox",date:[9,22],about:"A seasonal balance point; some mark gathering, gratitude, and preparation.",practice:"Name one thing you are gathering and one thing you are ready to release."},
  {id:"samhain",name:"Samhain",date:[10,31],about:"A festival marked by many Pagans around the turn from October to November; customs and meanings vary.",practice:"Remember someone or something important through a story, gratitude, or a quiet moment."},
- {id:"yule",name:"Yule / winter solstice",date:[12,21],about:"Observed around the winter solstice in many Northern Hemisphere Pagan and Wiccan traditions; exact customs and dates vary.",practice:"Notice the dark and the light. Choose one small source of warmth or care to tend through winter."}
+ {id:"yule",name:"Yule / winter solstice",date:[12,21],about:"Many modern Pagan and Wiccan communities observe Yule around the Northern Hemisphere winter solstice. It is the shortest day of the year, and daylight gradually returns afterward.",practice:"At dusk, switch on a battery candle and name one thing that brings warmth or comfort in winter."}
 ];
 function spiritualitySeasonalFocus(date){
  date=date||ymd();const current=new Date(date+"T12:00:00"),year=current.getFullYear(),events=[];
@@ -91,7 +91,7 @@ function spiritualitySeasonalFocus(date){
  const next=events.filter(x=>x.delta>6).sort((a,b)=>a.delta-b.delta)[0];
  const event=active||next;if(!event)return null;
  const fmt=event.date.toLocaleDateString("en-US",{month:"long",day:"numeric"});
- return{active:!!active,name:event.item.name,date:fmt,about:event.item.about,practice:event.item.practice,daysAway:event.delta};
+ return{id:event.item.id,active:!!active,name:event.item.name,date:fmt,about:event.item.about,practice:event.item.practice,daysAway:event.delta};
 }
 
 function tarotForDate(date){
@@ -577,6 +577,18 @@ function chooseSpiritualityGuide(group,value){
  spiritualitySaveDraft();
  showSpiritualityGuideStep();
 }
+function spiritualityYuleLesson(){
+ const source={sourceLabel:"Interfaith America · How to Observe Winter Solstice",sourceUrl:"https://www.interfaithamerica.org/article/how-to-observe-winter-solstice-yule/"};
+ return '<section class="spiritual-guide-season"><h4>Yule and the returning light</h4>'+
+  '<p>Yule draws on older midwinter traditions. Today, many Pagans and Wiccans use it to mark the longest night and welcome the slow return of daylight. Customs vary across communities.</p>'+
+  '<figure class="spiritual-lesson-visual" aria-label="Daylight gets shorter, reaches its shortest day at the solstice, then gradually lasts longer."><div class="spiritual-lesson-visual-flow" aria-hidden="true">'+
+  '<div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌘</span><b>Shorter days</b></div>'+
+  '<span class="spiritual-lesson-visual-link">›</span><div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌑</span><b>Shortest day</b></div>'+
+  '<span class="spiritual-lesson-visual-link">›</span><div class="spiritual-lesson-visual-node"><span class="spiritual-lesson-visual-icon">🌅</span><b>Longer days</b></div></div></figure>'+
+  '<p><b>Explain it to a child.</b> “Today the sun is up for the shortest time all year. After today, the sun will stay up a little longer. Some people celebrate by bringing a little extra light into their homes.”</p>'+
+  '<p><b>Traditions you can try.</b> Use a battery candle to welcome back the light, or make a paper evergreen wreath to notice what stays green in winter. Pick one and say what it reminds you of.</p>'+
+  '</section>'+spiritualitySourceLink(source);
+}
 function spiritualityGuideSteps(){
  const run=spiritualityGuideRun,lesson=run.lesson,season=spiritualitySeasonalFocus(run.date);
  const answerChoices=spiritualityGuideChoiceGroup("quiz",lesson.answers.map(x=>x.label),run.quizChoice===null?null:String(run.quizChoice));
@@ -587,7 +599,7 @@ function spiritualityGuideSteps(){
  const practiceLabel=run.practiceStep+1;
  const practiceSeason=season?.active?'<div class="spiritual-guide-season"><b>Seasonal connection · '+esc(season.name)+'</b><p>'+esc(season.about)+' '+esc(season.practice)+'</p></div>':season&&season.daysAway<=45?'<div class="spiritual-guide-season"><b>Coming up · '+esc(season.name)+' around '+esc(season.date)+'</b><p>'+esc(season.about)+'</p></div>':'';
  return[
-  {title:"Today’s lesson · "+lesson.tradition,kind:"lesson",text:'<p class="spiritual-guide-teaching">'+esc(lesson.teaching)+'</p>'+spiritualityLessonVisual(lesson)+spiritualitySourceLink(lesson)+(season?'<div class="spiritual-guide-season"><b>'+(season.active?'Seasonal practice now':'Next seasonal observance · '+esc(season.name))+'</b><p>'+esc(season.about)+(season.active?' '+esc(season.practice):' · Around '+esc(season.date)+' in the Northern Hemisphere.')+'</p></div>':'')},
+  {title:"Today’s lesson · "+lesson.tradition,kind:"lesson",text:'<p class="spiritual-guide-teaching">'+esc(lesson.teaching)+'</p>'+spiritualityLessonVisual(lesson)+spiritualitySourceLink(lesson)+(season?.id==='yule'&&Math.abs(season.daysAway)<=14?spiritualityYuleLesson():season?'<div class="spiritual-guide-season"><b>'+(season.active?'Seasonal practice now':'Next seasonal observance · '+esc(season.name))+'</b><p>'+esc(season.about)+(season.active?' '+esc(season.practice):' · Around '+esc(season.date)+' in the Northern Hemisphere.')+'</p></div>':'')},
   {title:"Check what you understood",kind:"quiz",required:"quizChoice",text:'<p class="spiritual-guide-question">'+esc(lesson.question)+'</p>'+answerChoices+quizFeedback},
   {title:"Guided practice · part "+practiceLabel+" of "+lesson.practice.length,kind:"practice",text:'<div class="spiritual-guide-practice-count">Move through each prompt at your own pace. No waiting for a timer.</div><p class="spiritual-guide-practice-prompt">'+esc(practicePrompt)+'</p>'+(run.practiceStep===lesson.practice.length-1?practiceSeason:'')},
   {title:"Carry one idea into today",kind:"reflection",required:"carryForward",text:'<p class="spiritual-guide-question">Which of these feels like a useful next step after today’s lesson?</p>'+carryChoices}
