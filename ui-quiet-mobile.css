@@ -61,6 +61,9 @@ body:has(#app .dl-simple-today-shell){background:linear-gradient(155deg,#fff4ed,
 .dl-today-task small{display:block;color:#674d65;font-size:.77rem}
 .dl-today-task.is-done>span{text-decoration:line-through;color:#6a5269}
 .dl-today-task-details>summary{min-height:44px;padding:10px 2px;align-content:center;cursor:pointer;color:#713556;font-weight:750;font-size:.88rem}
+.dl-today-habits-more{padding-block:0}
+.dl-today-habits-more>summary{min-height:46px;padding:10px 0;align-content:center;cursor:pointer;color:#713556;font-weight:750;font-size:.9rem}
+.dl-today-habits-more[open]>div{padding-bottom:8px}
 .dl-today-empty{margin:7px 0;color:#674d65;font-size:.88rem}
 #app .bottom-nav.dl-main-dock{
   grid-template-columns:repeat(4,minmax(0,1fr));width:min(620px,calc(100% - 16px));bottom:5px;

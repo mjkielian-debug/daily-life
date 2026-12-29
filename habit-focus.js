@@ -18,7 +18,7 @@
     {id:"other",label:"Other",icon:"＋",view:"today"}
   ];
   var PAGE_AREA = {
-    today:"all",itinerary:"all",family:"family",home:"food",more:"money",budget:"money",spirituality:"spirituality",
+    today:"all",family:"family",home:"food",more:"money",budget:"money",spirituality:"spirituality",
     log:"health",selfcare:"health",reading:"reading",pets:"pets",household:"home",
     inventory:"home",garden:"growth",hobbies:"growth",gardenhobbies:"growth",
   };
@@ -314,11 +314,13 @@
     if(typeof appStartupReady!=="undefined"&&!appStartupReady)return;
     seedRequestedStarterHabits();
     var old=main.querySelector("[data-habit-focus]"),bar=main.querySelector("[data-habit-quickbar]"),header=main.querySelector(":scope > header"),areaKey=Array.isArray(area)?area.join(","):area;
+    var todayHost=main.querySelector("[data-today-habit-host]");
     if(bar)bar.remove();
-    if(!area){if(old)old.remove();return}
+    if(!area||(todayHost&&!todayHost.parentElement.open)){if(old)old.remove();return}
     if(old&&old.dataset.area===areaKey)return;
     var panelHtml=renderPanel(area);
     if(old)old.outerHTML=panelHtml;
+    else if(todayHost)todayHost.innerHTML=panelHtml;
     else if(header)header.insertAdjacentHTML("afterend",panelHtml);
     else main.insertAdjacentHTML("afterbegin",panelHtml);
   }
@@ -339,6 +341,7 @@
     var root=document.querySelector("#app");
     if(!root)return;
     root.addEventListener("click",handleClick);
+    root.addEventListener("toggle",function(event){if(event.target.id==="dl-today-habits-more")mount()},true);
     var observer=new MutationObserver(function(){mount()});
     observer.observe(root,{childList:true,subtree:true});
     mount()
