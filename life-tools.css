@@ -59,3 +59,35 @@ body:has(#app .today-one-screen-shell .dl-command-center) .life-tools-fab{
 @media(max-width:360px){
   .section-launcher-tools{grid-template-columns:1fr}
 }
+
+.dl-quick-options,.dl-browse-links{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.dl-quick-options.dl-quick-water{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dl-quick-options>.btn{
+  min-width:0;min-height:46px;padding:9px 10px;line-height:1.25;white-space:normal;
+}
+.dl-log-details,.dl-browse-group{
+  border:1px solid #d8becf;border-radius:13px;background:#fff9fc;
+  padding:0 12px;
+}
+.dl-log-details>summary,.dl-browse-group>summary{
+  min-height:44px;padding:10px 0;align-content:center;cursor:pointer;
+  color:#583249;font-size:.94rem;font-weight:700;line-height:1.35;
+}
+.dl-log-details[open]>:last-child:not(summary),.dl-browse-group[open]>.dl-browse-links{margin-bottom:12px}
+.dl-log-details .grid2,.dl-log-details .grid3{margin-bottom:10px}
+#dl-sleep-error{color:#8c1f50;font-weight:700;margin:0}
+.dl-browse{min-height:0}
+.dl-browse>label{font-weight:700}
+.dl-browse>label input{min-height:48px}
+.dl-browse #lifeSearchResults{max-height:none;overflow:visible;padding:0}
+.dl-browse-shortcuts h3{margin:4px 0 8px;font-size:.95rem;color:#583249}
+.dl-browse-links button{
+  min-width:0;min-height:46px;display:flex;align-items:center;justify-content:space-between;
+  gap:5px;text-align:left;padding:9px 10px;border:1px solid #e3cbd9;border-radius:12px;
+  background:#fffbfe;color:#44283e;font:inherit;font-size:.9rem;font-weight:700;
+  line-height:1.2;overflow-wrap:anywhere;cursor:pointer;
+}
+.dl-browse-links button>span:last-child{flex:none;color:#875471;font-size:1.1rem}
+.dl-browse .life-search-empty{min-height:86px;padding:16px}

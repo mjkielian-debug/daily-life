@@ -111,12 +111,31 @@
     "Reading":["Reading"]
   };
 
+  function browseSections(){
+    const groups=new Map();
+    dailyLifeSections().forEach(([,title,,,group],index)=>{
+      const name=group||"Shortcuts";
+      if(!groups.has(name))groups.set(name,[]);
+      groups.get(name).push(`<button type="button" onclick="openDailyLifeSection(${index})"><span>${esc(title)}</span><span aria-hidden="true">›</span></button>`);
+    });
+    return [...groups].map(([name,buttons])=>{
+      const list=`<div class="dl-browse-links">${buttons.join("")}</div>`;
+      return name==="Shortcuts"?`<section class="dl-browse-shortcuts"><h3>Shortcuts</h3>${list}</section>`:
+        `<details class="dl-browse-group"><summary>${esc(name)}</summary>${list}</details>`;
+    }).join("");
+  }
+
   window.lifeSearchUpdate=function(value){
     const q=String(value||"").trim().toLowerCase(),box=document.querySelector("#lifeSearchResults");
     if(!box)return;
     const words=q.split(/\s+/).filter(Boolean);
     const filter=document.querySelector("#lifeSearchFilter")?.value||"All";
     const kinds=searchFilters[filter];
+    if(!q&&filter==="All"){
+      lifeSearchRegistry=new Map();
+      box.innerHTML=browseSections();
+      return;
+    }
     const indexed=ltIndex(filter!=="Sections"&&(Boolean(q)||Boolean(kinds)))
       .filter(row=>!kinds||kinds.includes(row.kind));
     const matches=indexed.map(row=>{
@@ -141,14 +160,18 @@
     }).join(""):'<div class="life-search-empty"><b>No matches</b><small>Try a shorter name or a different keyword.</small></div>';
   };
 
-  window.openLifeSearch=function(){
+  function openSearchSheet(focusSearch){
     lifeSearchRegistry=new Map();
     const options=Object.keys(searchFilters).map(name=>`<option>${name}</option>`).join("");
-    modal("Find",`<div class="stack life-search-modal">
-      <label>Search sections and saved records<input id="lifeSearchInput" type="search" autocomplete="off" placeholder="Try SSD, a book title, or a date" oninput="lifeSearchUpdate(this.value)"></label>
-      <label>Show<select id="lifeSearchFilter" onchange="lifeSearchUpdate(document.getElementById('lifeSearchInput').value)">${options}</select></label>
+    modal("Browse",`<div class="stack life-search-modal dl-browse">
+      <label>Find anything<input id="lifeSearchInput" type="search" autocomplete="off" placeholder="Try a name, task or date" oninput="lifeSearchUpdate(this.value)"></label>
+      <details class="dl-log-details dl-browse-filter"><summary>Search filters</summary><label>Show<select id="lifeSearchFilter" onchange="lifeSearchUpdate(document.getElementById('lifeSearchInput').value)">${options}</select></label></details>
       <div id="lifeSearchResults"></div>
     </div>`,"Close",closeModal);
     lifeSearchUpdate("");
-  };
+    if(focusSearch)document.getElementById("lifeSearchInput")?.focus();
+  }
+
+  window.openLifeSearch=()=>openSearchSheet(true);
+  window.openLifeBrowse=()=>openSearchSheet(false);
 })();

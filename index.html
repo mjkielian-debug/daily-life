@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="life-orchestrator.css?v=20261024-spirituality-scroll1">
 <link rel="stylesheet" href="home-operator.css?v=20261004-multifloor1">
 <link rel="stylesheet" href="week-pilot.css?v=20261007-week2">
-<link rel="stylesheet" href="life-tools.css?v=20261013-fab-dedupe1">
+<link rel="stylesheet" href="life-tools.css?v=20261229-browse1">
 <link rel="stylesheet" href="capacity-planner.css?v=20261004-color-density1">
 <link rel="stylesheet" href="visual-density.css?v=20261015-rainbow-cleanup2">
 <link rel="stylesheet" href="habit-focus.css?v=20261110-open-route-home2">
@@ -226,7 +226,7 @@ dialog,
 <link rel="stylesheet" href="sync-status.css?v=20261110-open-route-home2">
 <link rel="stylesheet" href="completion-feedback.css?v=20261110-open-route-home2">
 <link rel="stylesheet" href="candy-theme.css?v=20261113-candy-doodles1">
-<link rel="stylesheet" href="ui-quiet-mobile.css?v=20261117-room-fit-mobile8">
+<link rel="stylesheet" href="ui-quiet-mobile.css?v=20261229-quick-checkin1">
 </head>
 <body>
 <div id="app"><main class="app" role="status" aria-live="polite" style="padding:25px 16px;text-align:center"><div class="brand-lockup" style="justify-content:center"><img class="brand-mark" src="daily-life-colorful-icon.svg?v=20261012-rainbow9" alt=""><div class="title">Daily Life</div></div><p>Opening your Daily Life…</p><p class="muted small">Checking saved information and your existing sign-in.</p><p class="muted small">Starting build 20261111-volvo-task-dedupe1…</p></main></div>
@@ -329,7 +329,7 @@ const blankState=()=>({
   tasks:[],workShifts:[],sleepLogs:[],waterLogs:[],stretchLogs:[],selfCare:[],selfCareActivities:[],wellnessLogs:[],dailyReviews:[],tarotDraws:[],spiritualityPracticeLogs:[],spiritualityJournal:[],foodLogs:[],readingLogs:[],chores:[],
   peopleProfiles:[],birthdaySuggestions:[],kidsMoneyAccounts:[],kidsMoneyTransactions:[],kidsMoneyReconciliations:[],schoolGrades:[],kidSchoolPortfolio:[],schoolAssignments:[],itineraryBlocks:[],dayFlowChecks:[],dayFlowFinishedTasks:[],itineraryNotes:{},inventoryItems:[],houseRooms:[],inventoryLocations:[],paperItems:[],kidArtworks:[],optionalPracticeSessions:[],optionalPracticeProofs:[],paperRewardsRedeemed:[],utilityBillHistory:[],pets:[],petLogs:[],petRecords:[],petCareRoutines:[],plants:[],plantLogs:[],plantCareRoutines:[],gardenTasks:[],gardenJournal:[],gardenSeeds:[],projects:[],hobbyProjects:[],vehicles:[],vehicleServices:[],orders:[],deliveries:[],workouts:[],relationshipCheckins:[],meals:[],mealSuggestions:[],mealFeedback:[],pantryScans:[],pantry:{items:[],updatedAt:"",scanId:""},shopping:[],homeLogs:[],outfits:[],tireLogs:[],events:[],paychecks:[],expectedIncome:[],employmentProfiles:[],incomeSeasonality:[],accounts:[],bills:[],retirement:[],savingsGoals:[],budget:{months:{},spending:[]}
 });
-const APP_BUILD="20261209-simple-today1";
+const APP_BUILD="20261229-quick-checkin1";
 let appStartupReady=false;
 let startupRenderCompleted=false;
 let appHydrating=true;
@@ -2107,29 +2107,42 @@ function spinReaderWheel(){
 }
 
 function dailyLifeSections(){
-  return [
-    ["◷","Schedule","Today’s Day Flow, appointments and school events",()=>setView('itinerary')],
-    ["▣","UPS work schedule","Weekly shifts, preload and Seasonal Support Driver (SSD)",()=>openWeeklyWorkSchedule()],
-    ["↗","SSD route log","Delivery time, hours and mileage",()=>openSSDRouteQuickLog()],
-    ["◇","Meal plan","This week’s dinners and recipes",()=>openFoodHubSection('week')],
-    ["□","Grocery orders","Walmart purchases and order history",()=>openFoodHubSection('orders')],
-    ["▦","Inventory","Belongings, supplies and where they’re stored",()=>setView('inventory')],
-    ["✧","Closet & outfits","Family clothing, visual closet and saved looks",()=>openFamilyCloset()],
-    ["♡","People","Family, kids, birthdays + plans",()=>setView('family')],
-    ["◫","Reading","Books, pages + Reader Wheel",()=>setView('reading')],
-    ["◇","Food","Meals, pantry + grocery",()=>setView('home')],
-    ["⌂","House map","Floors, rooms, objects + progress",()=>setView('household')],
-    ["$","Money","Accounts, budget + bills",()=>setView('more')],
-    ["✧","Care","Self care, shower items + wellbeing",()=>setView('selfcare')],
-    ["✧","Spirituality","Daily reading, tarot + rituals",()=>setView('spirituality')],
-    ["⌁","Garden + Hobbies","Plants, crafts, projects + supplies",()=>setView('gardenhobbies')],
-    ["▣","Vault","Encrypted documents + logins",()=>setView('vault')],
-    ["✉","Texts","Private message inbox",()=>openTextInbox()],
-    ["⚙","Settings","Routines, cloud + backup",()=>setView('settings')]
+  const groups=[
+    ["Shortcuts",[
+      ["◇","Meal plan","Dinners and recipes",()=>openFoodHubSection('week')],
+      ["▣","UPS work schedule","Weekly shifts, preload and Seasonal Support Driver (SSD)",()=>openWeeklyWorkSchedule()],
+      ["⌂","House map","Floors, rooms and chores",()=>setView('household')],
+      ["♡","Family","People, kids, school, birthdays and gifts",()=>setView('family')],
+      ["$","Money","Accounts, budget and bills",()=>setView('more')],
+      ["✧","Spirituality","Daily class, readings and rituals",()=>setView('spirituality')]
+    ]],
+    ["Schedule, work & food",[
+      ["◷","Schedule","Today’s Day Flow, appointments and school events",()=>openTodayDayFlow()],
+      ["↗","SSD route log","Delivery time, hours and mileage",()=>openSSDRouteQuickLog()],
+      ["◇","Food","Intake, pantry and shopping list",()=>setView('home')],
+      ["□","Grocery orders","Walmart purchases and order history",()=>openFoodHubSection('orders')]
+    ]],
+    ["Home, care & hobbies",[
+      ["✦","Avatar & life map","Avatar, areas and progress",()=>setView('lifemap')],
+      ["▦","Inventory","Belongings, supplies and where they’re stored",()=>setView('inventory')],
+      ["✧","Closet & outfits","Family clothing and saved looks",()=>openFamilyCloset()],
+      ["♡","Pets","Pet profiles and care",()=>setView('pets')],
+      ["✧","Self-care","Habits, shower items and wellbeing",()=>setView('selfcare')],
+      ["◫","Reading","Books, pages and Reader Wheel",()=>setView('reading')],
+      ["⌁","Garden & hobbies","Plants, crafts, projects and supplies",()=>setView('gardenhobbies')]
+    ]],
+    ["Settings & tools",[
+      ["⚙","Settings","Routines, cloud sync and backup",()=>setView('settings')],
+      ["▣","Vault","Encrypted documents and logins",()=>setView('vault')],
+      ["✉","Texts","Private message inbox",()=>openTextInbox()],
+      ["↻","App version & update","Check the installed version",()=>openAppUpdateTools()]
+    ]]
   ];
+  return groups.flatMap(([group,sections])=>sections.map(section=>[...section,group]));
 }
 
 function openSectionLauncher(){
+  if(typeof window.openLifeBrowse==="function")return window.openLifeBrowse();
   const sections=dailyLifeSections();
   modal("Menu",`<div class="section-launcher-tools"><button class="btn primary" onclick="closeModal();openLifeCapture()">＋ Quick capture</button><button class="btn" onclick="closeModal();openLifeSearch()">⌕ Search everything</button><button class="btn" onclick="closeModal();openAppUpdateTools()">↻ Check app version</button></div><div class="section-launcher">${sections.map(([icon,title,detail],index)=>`<button type="button" onclick="openDailyLifeSection(${index})"><span class="section-launch-icon">${icon}</span><span><b>${title}</b><small>${detail}</small></span><span>›</span></button>`).join("")}</div>`,"Close",closeModal);
 }
@@ -2156,14 +2169,82 @@ function renderSetup(){
   return `<main class="app"><header><div class="brand-lockup"><img class="brand-mark" src="daily-life-colorful-icon.svg?v=20261012-rainbow9" alt="Daily Life rainbow garden"><div><div class="eyebrow">Private local-first + optional cloud</div><div class="title">Daily Life</div></div></div></header><div class="setupCard"><h2>${hadAppBefore?"Reconnect Daily Life":"Set up this device"}</h2><p class="muted">${hadAppBefore?"This device is not seeing your usual local profile right now. Reconnect or restore it before starting anything new.":"Sign in to your Daily Life account to load private profile data and connected records onto this device, or restore an encrypted/local backup if you already have one."}</p><div class="warning"><b>${hadAppBefore?"Do not start blank.":"Already have a Daily Life account?"}</b> ${hadAppBefore?"That can create a separate empty local profile instead of restoring your existing Daily Life data.":"Sign in first so an existing account is not replaced by a new empty setup."}</div><div class="actions" style="margin-top:12px">${user?(hasCloud?`<button class="btn primary" onclick="cloudRestoreSnapshot()">Restore full cloud copy</button><button class="btn" onclick="cloudBootstrapThisDevice()">Load account data instead</button>`:`<button class="btn primary" onclick="cloudBootstrapThisDevice()">Load my private account data</button>`):`<button class="btn primary" onclick="openCloudAuth()">Sign in to restore my data</button>`}<button class="btn" onclick="document.querySelector('#restoreFile').click()">Restore private backup</button></div>${user&&!hasCloud?`<div class="notice" style="margin-top:12px"><b>No full snapshot yet.</b> Daily Life can still load your private profile, family, finance, and ChatGPT log data.</div>`:""}<details class="setup-new-account"><summary>Brand-new account only</summary><div class="muted small">Use this only if you intentionally want a completely new empty Daily Life profile.</div><button class="btn" onclick="manualSetup()">Start completely blank</button></details><p class="muted small">Public app code contains no personal records. Private cloud data is protected by your account. The encrypted Vault is stored separately.</p></div></main>`
 }
 
+function dailyLifeTodayTaskRow(task){
+  const group=task._lifeMapDuplicateIds?.length>1?encodeURIComponent(JSON.stringify(task._lifeMapDuplicateIds)):"";
+  return `<label class="dl-today-task${task.done?" is-done":""}"><input type="checkbox" data-task-id="${esc(task.id)}" data-task-group="${esc(group)}" onchange="dailyLifeTodayTaskChange(this)" ${task.done?"checked":""}><span>${esc(task.title||"Task")}${task.child?`<small>${esc(task.child)}</small>`:""}</span></label>`;
+}
+
+async function dailyLifeTodayTaskChange(input){
+  const {taskGroup,taskId}=input.dataset;
+  input.disabled=true;
+  try{
+    if(taskGroup&&typeof lifeMapToggleTaskGroup==="function")await lifeMapToggleTaskGroup(taskGroup,input.checked);
+    else await toggleTask(taskId,input.checked);
+  }finally{input.disabled=false}
+}
+
+function dailyLifeTodayCalendar(date){
+  const now=hmMinutes(new Date().toTimeString().slice(0,5));
+  const event=(state.events||[]).filter(x=>x.date===date&&x.title&&
+    !["canceled","cancelled","completed","done","archived"].includes(String(x.status||"").toLowerCase())&&
+    (hmMinutes(x.endTime||x.startTime)??Infinity)>=now)
+    .sort((a,b)=>(hmMinutes(a.startTime)??Infinity)-(hmMinutes(b.startTime)??Infinity))[0];
+  if(!event)return "";
+  return `<button class="dl-today-calendar" type="button" onclick="openTodayDayFlow()"><span class="dl-today-calendar-icon" aria-hidden="true">◷</span><span><strong>${esc(event.title)}</strong><small>${event.startTime?`${esc(fmtClock(event.startTime))} · `:""}Open schedule</small></span><span aria-hidden="true">›</span></button>`;
+}
+
 function dailyLifeSimpleToday(){
- const tasks=todayTasks(), pending=tasks.filter(t=>!t.done), water=(state.waterLogs||[]).filter(x=>x.date===ymd()).reduce((n,x)=>n+(Number(x.oz)||0),0);
- const taskRow=t=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)"><input type="checkbox" style="width:22px;height:22px;flex:none" data-task-id="${esc(String(t.id))}" onchange="toggleTask(this.dataset.taskId,this.checked)" ${t.done?"checked":""}><span style="min-width:0;overflow-wrap:anywhere">${esc(t.title||"Task")}${t.child?" · "+esc(t.child):""}</span></label>`;
- const shortcuts=[["Food & meals","home"],["Family","family"],["House map","household"],["Personal care","selfcare"],["Inventory","inventory"],["Money","more"],["Avatar & home","lifemap"]];
- return `<section class="card"><div class="eyebrow">Your day</div><h2>Today</h2><p>${pending.length} tasks remaining · ${tasks.length-pending.length} completed</p><button class="btn primary" onclick="setView('itinerary')">Open schedule</button></section>
- <section class="card"><h2>Quick logging</h2><p><b>${water} oz</b> water today</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[8,16,24].map(n=>`<button class="btn" onclick="addWater(${n})">+${n} oz</button>`).join("")}<button class="btn" onclick="customWater()">Other oz</button><button class="btn" onclick="openLifeCapture()">Food / drink</button><button class="btn" onclick="openSSDRouteQuickLog()">SSD log</button></div></section>
- <section class="card"><h2>Today's tasks</h2>${pending.slice(0,8).map(taskRow).join("")||"<p>No unfinished tasks listed.</p>"}${pending.length>8?'<button class="btn" onclick="setView(\'itinerary\')">See all tasks</button>':""}<details><summary>Completed (${tasks.length-pending.length})</summary>${tasks.filter(t=>t.done).map(taskRow).join("")}</details></section>
- <section class="card"><h2>Go to</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${shortcuts.map(([label,route])=>`<button class="btn" onclick="setView('${route}')">${label}</button>`).join("")}<button class="btn" onclick="openFamilyCloset()">Closet</button><button class="btn" onclick="openSectionLauncher()">All sections</button></div></section>`;
+  const date=ymd(),tasks=todayTasks(),pending=tasks.filter(t=>!t.done),completed=tasks.filter(t=>t.done);
+  const waterOz=water(),brushes=selfCareOccurrencesToday("brush");
+  const dateLabel=new Date(date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  const taskDetails=(id,label,rows)=>rows.length?`<details id="${id}" class="dl-today-task-details" ${document.getElementById(id)?.open?"open":""}><summary>${label} (${rows.length})</summary>${rows.map(dailyLifeTodayTaskRow).join("")}</details>`:"";
+  return `<div class="dl-today">
+    <div class="dl-today-heading"><h1>Today</h1><time datetime="${esc(date)}">${esc(dateLabel)}</time></div>
+    <section class="dl-today-panel dl-today-checkin" aria-labelledby="dl-today-quick-heading">
+      <h2 id="dl-today-quick-heading">Quick check-in</h2>
+      <div class="dl-today-habits">
+        <button type="button" class="dl-today-habit is-water" onclick="addWater(26)"><span aria-hidden="true">💧</span><strong>+26 oz water</strong><small>${esc(Math.round(waterOz*10)/10)} oz logged</small></button>
+        <button type="button" class="dl-today-habit is-teeth" onclick="logCareOccurrence('brush')"><span aria-hidden="true">🦷</span><strong>I brushed</strong><small>${brushes} logged today</small></button>
+      </div>
+      <div class="dl-today-log-links">
+        <button type="button" onclick="openFood('',true)">Food / drink</button>
+        <button type="button" onclick="openSleep(true)">Sleep</button>
+        <button type="button" onclick="openWork()">UPS shift</button>
+      </div>
+    </section>
+    ${dailyLifeTodayCalendar(date)}
+    <section class="dl-today-panel" aria-labelledby="dl-today-tasks-heading">
+      <div class="dl-today-panel-title"><h2 id="dl-today-tasks-heading">Today’s tasks</h2><button type="button" class="dl-today-add" onclick="openTask()">+ Add task</button></div>
+      ${pending.length?pending.slice(0,3).map(dailyLifeTodayTaskRow).join(""):'<p class="dl-today-empty">No open tasks for today.</p>'}
+      ${taskDetails("dl-today-more-tasks","More tasks",pending.slice(3))}
+      ${taskDetails("dl-today-completed-tasks","Completed",completed)}
+    </section>
+  </div>`;
+}
+
+function openDailyLifeWater(){
+  modal("Log water",`<div class="stack"><div class="dl-quick-options dl-quick-water" role="group" aria-label="Common amounts">${[8,16,26].map(oz=>`<button type="button" class="btn" onclick="closeModal();addWater(${oz})">+${oz} oz</button>`).join("")}</div><label>Other amount (oz)<input id="dl-water-amount" type="number" inputmode="decimal" min="0.1" max="128" step="any" required></label></div>`,"Log water",async()=>{
+    const input=document.getElementById("dl-water-amount");
+    if(!input.reportValidity())return;
+    await addWater(input.valueAsNumber);
+    closeModal();
+  });
+}
+
+function openDailyLifeLog(){
+  const actions=[
+    ["Food or drink","openFood('',true)"],["Water","openDailyLifeWater()"],
+    ["Brushed teeth","logCareOccurrence('brush')"],["Sleep","openSleep(true)"],
+    ["UPS shift","openWork()"],["SSD route","openSSDRouteQuickLog()"],
+    ["Household chore","openHome()"],["Add a task","openTask()"]
+  ];
+  const buttons=actions.map(([label,action])=>`<button type="button" class="btn" onclick="closeModal();${action}">${label}</button>`).join("");
+  modal("Quick log",`<div class="stack"><div class="dl-quick-options">${buttons}</div><div class="dl-quick-options"><button type="button" class="btn" onclick="openLifeCapture()">Type or dictate an update</button><button type="button" class="btn" onclick="openDailyReview()">Daily review</button></div></div>`,"Close",closeModal);
+}
+
+function dailyLifeDock(){
+  const links=[["today","♡","Today","setView('today')"],["itinerary","◷","Schedule","setView('itinerary')"],["","＋","Log","openDailyLifeLog()"],["","⌕","Browse","openSectionLauncher()"]];
+  return `<nav class="bottom-nav dl-main-dock" aria-label="Daily Life navigation">${links.map(([route,icon,label,action])=>`<button class="navbtn${view===route?" active":""}" type="button" ${view===route?'aria-current="page"':""} onclick="${action}"><span class="dl-dock-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join("")}</nav>`;
 }
 
 function render(){
@@ -2172,7 +2253,7 @@ function render(){
     if(root)root.innerHTML='<main class="app" role="status" aria-live="polite" style="padding:25px 16px;text-align:center"><div class="brand-lockup" style="justify-content:center"><img class="brand-mark" src="daily-life-colorful-icon.svg?v=20261012-rainbow9" alt=""><div class="title">Daily Life</div></div><p>Opening your Daily Life…</p><p class="muted small">Checking saved information and your existing sign-in.</p><p class="muted small">Build '+esc(DAILY_LIFE_BUILD)+'</p>'+(startupStorageStalled?'<div class="warning" role="alert" style="margin:22px auto 12px;max-width:440px;text-align:left"><b>Saved information has not finished loading.</b><br>Nothing has been reset. Do not clear app data or start a new account. Try again to reopen Daily Life.</div><button class="btn primary" type="button" onclick="retryStartup()">Try again</button><p class="muted small">Your existing information stays on this phone.</p>':startupFallbackAvailable?'<div class="notice" style="margin:22px auto 12px;max-width:420px;text-align:left">Your saved information on this phone is ready. Daily Life is taking longer than usual to reconnect your account.</div><button class="btn primary" type="button" onclick="continueWithSavedData()">Open saved information on this phone</button><p class="muted small">This keeps your current records on the phone and does not start a new account.</p>':'')+'</main>';
     return;
   }
-  if(needsSetup()){document.querySelector("#app").innerHTML=renderSetup();return}if(String(state.profile?.name||"").trim())localStorage.setItem("dailyLifeConfiguredOnce","1");sanitizeWorkScheduleData(state);reconcileVehicleOdometerFromSSD();ensurePeopleProfiles();ensureToday();restoreTaskCompletions();save();document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#ffdfbd");const t=theme(),m=moon(),f=totals(),w=work(),h=wh(w),tk=todayTasks(),done=tk.filter(x=>x.done).length,nt=tk.find(x=>!x.done),tr=tire();document.querySelector("#app").innerHTML=`<main class="app ${view==="today"?"dayflow-one-screen-shell":view==="family"?"people-one-screen-shell":view==="home"?"food-one-screen-shell":view==="more"?"money-one-screen-shell":(view==="log"||view==="selfcare")?"care-one-screen-shell":view==="reading"?"reading-one-screen-shell":view==="pets"?"pets-one-screen-shell":view==="inventory"?"inventory-one-screen-shell":view==="spirituality"?"spirituality-one-screen-shell":view==="gardenhobbies"?"garden-hobbies-one-screen-shell":view==="household"?"household-one-screen-shell":view==="itinerary"?"dayflow-one-screen-shell":view==="vault"?"vault-one-screen-shell":view==="settings"?"settings-one-screen-shell":view==="budget"?"budget-one-screen-shell":""}"><header><div class="brand-lockup"><img class="brand-mark" src="daily-life-colorful-icon.svg?v=20261012-rainbow9" alt=""><div class="brand-copy"><div class="eyebrow">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</div><div class="title">Daily Life</div><div class="muted small">${esc(state.profile.name)} · organize • care • grow</div></div></div><div class="header-tools"><div class="pill">✧ ${t}</div><button class="btn small section-launch-btn" aria-label="Search everything" onclick="openLifeSearch()">⌕</button><button class="btn small settings-btn" aria-label="Settings" onclick="setView('settings')">⚙</button>${installPrompt?`<button class="btn primary small" onclick="installApp()">Install</button>`:""}</div></header>${(view==="spirituality"||view==="today")?"":typeof lifeSimHud==="function"?lifeSimHud():""}${view==="lifemap"?lifeMapView():""}${view.startsWith("lifearea-tasks-")&&typeof window.lifeMapAreaTasksPage==="function"?window.lifeMapAreaTasksPage(view.slice(15)):""}${view.startsWith("lifearea-")&&!view.startsWith("lifearea-tasks-")&&typeof window.lifeMapAreaPage==="function"?window.lifeMapAreaPage(view.slice(9)):""}${view==="today"?dailyLifeSimpleToday():""}${view==="itinerary"?visualHubView("itinerary"):""}${view==="log"?visualHubView("log"):""}${view==="selfcare"?selfCarePage():""}${view==="family"?visualHubView("family"):""}${view==="reading"?visualHubView("reading"):""}${view==="pets"?visualHubView("pets"):""}${view==="household"?householdMapPage():""}${view==="garden"?visualHubView("garden"):""}${view==="hobbies"?visualHubView("hobbies"):""}${view==="monsterhigh"?monsterHighCollectionView():""}${view==="gardenhobbies"?visualHubView("gardenhobbies"):""}${view==="spirituality"?visualHubView("spirituality"):""}${view==="vault"&&typeof vaultView==="function"?(typeof vaultUnlocked!=="undefined"&&vaultUnlocked?visualHubView("vault"):vaultView()):""}${view==="home"?visualHubView("home"):""}${view==="inventory"?visualHubView("inventory"):""}${view==="more"?visualHubView("more"):""}${view==="budget"?visualHubView("budget"):""}${view==="settings"?visualHubView("settings"):""}${view==="household"&&houseOverlayView?houseOverlayHtml(houseOverlayView):""}</main><nav class="bottom-nav house-game-dock" aria-label="Daily Life navigation"><button class="navbtn ${view==="today"?"active":""}" type="button" onclick="setView('today')"><div>♡</div>Today</button><button class="navbtn ${view==="itinerary"?"active":""}" type="button" onclick="setView('itinerary')"><div aria-hidden="true">◷</div>Schedule</button><button class="navbtn" type="button" onclick="openLifeSearch()"><div aria-hidden="true">⌕</div>Find</button><button class="navbtn" type="button" onclick="openLifeCapture()"><div aria-hidden="true">＋</div>Log</button><button class="navbtn" type="button" onclick="openSectionLauncher()"><div aria-hidden="true">☰</div>Menu</button></nav>`}
+  if(needsSetup()){document.querySelector("#app").innerHTML=renderSetup();return}if(String(state.profile?.name||"").trim())localStorage.setItem("dailyLifeConfiguredOnce","1");sanitizeWorkScheduleData(state);reconcileVehicleOdometerFromSSD();ensurePeopleProfiles();ensureToday();restoreTaskCompletions();save();document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#ffdfbd");const t=theme();document.querySelector("#app").innerHTML=`<main class="app ${view==="today"?"dl-simple-today-shell":view==="family"?"people-one-screen-shell":view==="home"?"food-one-screen-shell":view==="more"?"money-one-screen-shell":(view==="log"||view==="selfcare")?"care-one-screen-shell":view==="reading"?"reading-one-screen-shell":view==="pets"?"pets-one-screen-shell":view==="inventory"?"inventory-one-screen-shell":view==="spirituality"?"spirituality-one-screen-shell":view==="gardenhobbies"?"garden-hobbies-one-screen-shell":view==="household"?"household-one-screen-shell":view==="itinerary"?"dayflow-one-screen-shell":view==="vault"?"vault-one-screen-shell":view==="settings"?"settings-one-screen-shell":view==="budget"?"budget-one-screen-shell":""}">${view==="today"?`<header class="dl-today-brand"><div class="brand-lockup"><img class="brand-mark" src="daily-life-colorful-icon.svg?v=20261012-rainbow9" alt=""><span class="dl-today-brand-name">Daily Life</span></div></header>`:`<header><div class="brand-lockup"><img class="brand-mark" src="daily-life-colorful-icon.svg?v=20261012-rainbow9" alt=""><div class="brand-copy"><div class="eyebrow">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</div><div class="title">Daily Life</div><div class="muted small">${esc(state.profile.name)} · organize • care • grow</div></div></div><div class="header-tools"><div class="pill">✧ ${t}</div><button class="btn small section-launch-btn" aria-label="Search everything" onclick="openLifeSearch()">⌕</button><button class="btn small settings-btn" aria-label="Settings" onclick="setView('settings')">⚙</button>${installPrompt?`<button class="btn primary small" onclick="installApp()">Install</button>`:""}</div></header>`}${(view==="spirituality"||view==="today")?"":typeof lifeSimHud==="function"?lifeSimHud():""}${view==="lifemap"?lifeMapView():""}${view.startsWith("lifearea-tasks-")&&typeof window.lifeMapAreaTasksPage==="function"?window.lifeMapAreaTasksPage(view.slice(15)):""}${view.startsWith("lifearea-")&&!view.startsWith("lifearea-tasks-")&&typeof window.lifeMapAreaPage==="function"?window.lifeMapAreaPage(view.slice(9)):""}${view==="today"?dailyLifeSimpleToday():""}${view==="itinerary"?visualHubView("itinerary"):""}${view==="log"?visualHubView("log"):""}${view==="selfcare"?selfCarePage():""}${view==="family"?visualHubView("family"):""}${view==="reading"?visualHubView("reading"):""}${view==="pets"?visualHubView("pets"):""}${view==="household"?householdMapPage():""}${view==="garden"?visualHubView("garden"):""}${view==="hobbies"?visualHubView("hobbies"):""}${view==="monsterhigh"?monsterHighCollectionView():""}${view==="gardenhobbies"?visualHubView("gardenhobbies"):""}${view==="spirituality"?visualHubView("spirituality"):""}${view==="vault"&&typeof vaultView==="function"?(typeof vaultUnlocked!=="undefined"&&vaultUnlocked?visualHubView("vault"):vaultView()):""}${view==="home"?visualHubView("home"):""}${view==="inventory"?visualHubView("inventory"):""}${view==="more"?visualHubView("more"):""}${view==="budget"?visualHubView("budget"):""}${view==="settings"?visualHubView("settings"):""}${view==="household"&&houseOverlayView?houseOverlayHtml(houseOverlayView):""}</main>${dailyLifeDock()}`}
 
 function changeBudgetMonth(offset){
   const d=new Date(budgetMonth+"-01T12:00:00");d.setMonth(d.getMonth()+offset);budgetMonth=ymd(d).slice(0,7);localStorage.setItem("dailyLifeBudgetMonth",budgetMonth);render();
@@ -4719,9 +4800,25 @@ function selfCareCount(key,days=7){
   const cutoff=new Date();cutoff.setDate(cutoff.getDate()-(days-1));const start=ymd(cutoff);
   return new Set((state.selfCare||[]).filter(x=>x.key===key&&x.done&&x.date>=start&&x.date<=ymd()).map(x=>x.date)).size;
 }
-function openSleep(){
+function openSleep(quick=false){
   const x=sleepForDate()||{},windowHours=sleepWindowHours(x);
-  modal("Sleep + energy",`<div class="stack"><div class="grid2"><label>Bedtime<input id="slbed" type="time" value="${esc(x.bedtime||"")}"></label><label>Wake time<input id="slwake" type="time" value="${esc(x.wakeTime||"")}"></label></div><label>Estimated actual sleep (hours)<input id="slactual" type="number" min="0" max="14" step="0.25" value="${x.actualSleepHours!==undefined&&x.actualSleepHours!==null?esc(x.actualSleepHours):""}" placeholder="${windowHours?windowHours.toFixed(2):"Leave blank to use bedtime–wake time"}"></label><div class="muted small">Use this when you were awake during the night. Daily Life keeps the full sleep window but uses estimated actual sleep in your trends.</div><label>Nap sleep today (hours, optional)<input id="slnap" type="number" min="0" max="14" step="0.25" value="${x.napSleepHours!==undefined&&x.napSleepHours!==null?esc(x.napSleepHours):""}" placeholder="Leave blank if not recorded"></label><div class="muted small">Nap hours are added to your nighttime sleep for daily totals and trends.</div><label>Energy today<select id="slenergy"><option value="0">Not rated</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${Number(x.energy)===n?"selected":""}>${n} / 5</option>`).join("")}</select></label><label>Notes<textarea id="slnotes" rows="3" placeholder="Wake-ups, tossing and turning, how rested you felt…">${esc(x.notes||"")}</textarea></label></div>`,"Save",async()=>{let r=sleepForDate();if(!r){r={id:uid(),date:ymd()};state.sleepLogs.push(r)}const actualRaw=$("#slactual").value.trim(),actual=actualRaw===""?null:Number(actualRaw);const napRaw=$("#slnap").value.trim(),nap=napRaw===""?null:Number(napRaw);Object.assign(r,{bedtime:$("#slbed").value,wakeTime:$("#slwake").value,actualSleepHours:Number.isFinite(actual)&&actual>0?actual:null,napSleepHours:Number.isFinite(nap)&&nap>=0?nap:null,energy:Number($("#slenergy").value||0),notes:$("#slnotes").value.trim()});await save();closeModal();render()});
+  const times=`<div class="grid2"><label>Bedtime<input id="slbed" type="time" value="${esc(x.bedtime||"")}"></label><label>Wake time<input id="slwake" type="time" value="${esc(x.wakeTime||"")}"></label></div>`;
+  const hours=`<label>${quick?"Hours slept":"Estimated actual sleep (hours)"}<input id="slactual" type="number" inputmode="decimal" min="0" max="14" step="any" value="${x.actualSleepHours!==undefined&&x.actualSleepHours!==null?esc(x.actualSleepHours):""}" placeholder="${windowHours?windowHours.toFixed(2):quick?"e.g. 7.5":"Leave blank to use bedtime–wake time"}"></label>`;
+  const extras=`<label>Nap sleep today (hours, optional)<input id="slnap" type="number" min="0" max="14" step="any" value="${x.napSleepHours!==undefined&&x.napSleepHours!==null?esc(x.napSleepHours):""}"></label><label>Energy today<select id="slenergy"><option value="0">Not rated</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${Number(x.energy)===n?"selected":""}>${n} / 5</option>`).join("")}</select></label><label>Notes<textarea id="slnotes" rows="3" placeholder="Wake-ups, tossing and turning, how rested you felt…">${esc(x.notes||"")}</textarea></label>`;
+  const fields=quick?
+    `${hours}<details class="dl-log-details"><summary>Bedtime, wake time &amp; more</summary>${times}${extras}</details><p id="dl-sleep-error" role="alert" hidden></p>`:
+    `${times}${hours}<div class="muted small">Leave estimated hours blank to use bedtime and wake time. Nap hours are added to your daily total.</div>${extras}`;
+  modal(quick?"Log sleep":"Sleep + energy",`<div class="stack">${fields}</div>`,"Save",async()=>{
+    if(quick){
+      const actual=$("#slactual"),nap=$("#slnap"),error=$("#dl-sleep-error");
+      if(!actual.validity.valid||!nap.validity.valid||!(actual.valueAsNumber>0||nap.valueAsNumber>0||($("#slbed").value&&$("#slwake").value))){
+        error.textContent="Enter sleep hours, nap hours, or both bedtime and wake time.";
+        error.hidden=false;
+        return;
+      }
+    }
+    let r=sleepForDate();if(!r){r={id:uid(),date:ymd()};state.sleepLogs.push(r)}const actualRaw=$("#slactual").value.trim(),actual=actualRaw===""?null:Number(actualRaw);const napRaw=$("#slnap").value.trim(),nap=napRaw===""?null:Number(napRaw);Object.assign(r,{bedtime:$("#slbed").value,wakeTime:$("#slwake").value,actualSleepHours:Number.isFinite(actual)&&actual>0?actual:null,napSleepHours:Number.isFinite(nap)&&nap>=0?nap:null,energy:Number($("#slenergy").value||0),notes:$("#slnotes").value.trim()});await save();closeModal();render()
+  });
 }
 function lastHomeTask(task){
   return [...(state.homeLogs||[])].filter(x=>String(x.task||"").toLowerCase()===String(task||"").toLowerCase()&&x.status==="done").sort((a,b)=>(b.date+(b.time||"")).localeCompare(a.date+(a.time||"")))[0]||null;
@@ -8026,7 +8123,7 @@ async function removeTask(id){
   state.tasks=(state.tasks||[]).filter(x=>x.id!==id);
   await save();closeModal();render();
 }
-function openFood(foodId=""){
+function openFood(foodId="",quick=false){
   const logs=state.foodLogs||[],existing=logs.find(x=>String(x.id||"")===String(foodId||""))||null;
   const fields=[
     ["calories","Calories","cal"],["protein","Protein g","proteinG"],["carbs","Carbs g","carbohydrates","carbsG"],["fat","Fat g","fatG"],["fiber","Fiber g","fiberG"],
@@ -8037,8 +8134,15 @@ function openFood(foodId=""){
         input=(field)=>`<label>${field[1]} each<input type="number" step="any" id="food-${field[0]}" value="${esc(valueFor(existing,field.slice(0,1).concat(field.slice(2))))}"></label>`,
         title=existing?"Edit food":"Add food",
         legacyNote=existing&&!existing.nutritionVersion?'<div class="muted small">Older entries may have saved blank nutrition as 0. Clear any amounts you don’t know.</div>':"";
-  modal(title,`<div class="stack"><label>Food or drink<input id="fn" value="${esc(existing?.name||"")}"></label><div class="grid3"><label>Quantity<input id="fq" type="number" min=".1" step=".1" value="${esc(existing?.quantity??1)}"></label>${fields.slice(0,3).map(input).join("")}</div><div class="grid3">${fields.slice(3,6).map(input).join("")}</div><div class="grid3">${fields.slice(6,9).map(input).join("")}</div><div class="grid3">${fields.slice(9).map(input).join("")}</div><div class="muted small">Leave unknown nutrients blank. Enter 0 only when you know the value is zero.</div>${legacyNote}<label>Notes<input id="food-notes" value="${esc(existing?.notes||"")}" placeholder="Optional details"></label></div>`,existing?"Save changes":"Save",async()=>{
-    const name=$("#fn").value.trim();if(!name)return;
+  const quantity=`<label>Quantity<input id="fq" type="number" min=".1" step=".1" value="${esc(existing?.quantity??1)}"></label>`;
+  const notes=`<label>Notes<input id="food-notes" value="${esc(existing?.notes||"")}" placeholder="Optional details"></label>`;
+  const nutrition=fields.map(input).join("");
+  const body=quick?
+    `${quantity}<details class="dl-log-details"><summary>Nutrition &amp; notes</summary><p class="muted small">Leave unknown amounts blank.</p><div class="grid3">${nutrition}</div>${notes}</details>`:
+    `<div class="grid3">${quantity}${nutrition}</div><div class="muted small">Leave unknown nutrients blank. Enter 0 only when you know the value is zero.</div>${legacyNote}${notes}`;
+  modal(quick?"Log food or drink":title,`<div class="stack"><label>Food or drink<input id="fn" value="${esc(existing?.name||"")}" placeholder="e.g. oatmeal or a protein shake" required></label>${body}</div>`,existing?"Save changes":"Save",async()=>{
+    const field=$("#fn"),name=field.value.trim();
+    if(!name){field.value="";field.reportValidity();return;}
     const row=existing?{...existing}:{id:uid(),date:ymd(),category:"food"};
     row.name=name;row.quantity=Math.max(.1,Number($("#fq").value||1));row.nutritionVersion=2;row.notes=$("#food-notes").value.trim();
     for(const field of fields){const [key,...aliases]=field,raw=String($("#food-"+key).value||"").trim();for(const alias of [key,...aliases])delete row[alias];if(raw!==""){const value=Number(raw);if(Number.isFinite(value)&&value>=0)row[key]=value}}
@@ -9960,7 +10064,7 @@ async function registerAppWorker(){
 <script src="chat-share.js?v=20261115-task-routing-dedupe1"></script>
 <script src="home-operator.js?v=20261026-room-inventory1"></script>
 <script src="week-pilot.js?v=20261007-week2"></script>
-<script src="life-tools.js?v=20261209-find-records1"></script>
+<script src="life-tools.js?v=20261229-browse1"></script>
 <script src="capacity-planner.js?v=20261004-dayflowfix2"></script>
 <script src="task-ui.js?v=20261114-parenting-lesson1"></script>
 <script src="inventory-goals.js?v=20261015-guided10"></script>
