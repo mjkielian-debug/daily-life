@@ -1,6 +1,6 @@
 {
-  "build": "20261229-quick-checkin2",
+  "build": "20261229-simple-schedule1",
   "released": "2026-12-29",
-  "ui": "Today puts one-tap water and brushing, quick food and sleep logging, and three open tasks up front. The rest of the tasks and habit settings expand when needed. Browse combines search with grouped links to existing sections.",
+  "ui": "Schedule opens to a short list of saved events, shifts and time blocks for the selected date. Full Day Flow is available from Schedule. Adding an event starts with its title, date and times. Today retains quick logging, a short task list and Browse.",
   "data_version": "Digital wardrobe item colors, types, and SSD outfit selection are stored in the existing settings snapshot. Existing photos, tasks, habits, inventory, and cloud records are unchanged. Wardrobe garment-analysis results sync in settings; the optional Google API key stays in encrypted Supabase Vault. Cartoon copies are stored as new photo-inbox rows; original uploads remain unchanged. Each wardrobe item can now store daypart, season, and SSD usage rules alongside its reviewed garment details. Manual wardrobe selections store a date and daypart override in existing settings."
 }

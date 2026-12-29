@@ -1,21 +1,21 @@
 /* Screenshot-led mobile cleanup: preserve maps and tasks; remove redundant chrome. */
 body:has(#app .life-map-page) .life-tools-fab{display:none!important}
 
-/* Today is the short path into the app. The detailed views keep their own layouts. */
-body:has(#app .dl-simple-today-shell){background:linear-gradient(155deg,#fff4ed,#f8f1fb 58%,#eff3ff) fixed!important}
-#app .dl-simple-today-shell{width:100%;max-width:660px;padding:12px clamp(12px,4vw,24px) calc(84px + env(safe-area-inset-bottom))}
-#app .dl-simple-today-shell>.dl-today-brand{
+/* The everyday views share one compact app shell. */
+body:has(#app :is(.dl-simple-today-shell,.dl-simple-schedule-shell)){background:linear-gradient(155deg,#fff4ed,#f8f1fb 58%,#eff3ff) fixed!important}
+#app :is(.dl-simple-today-shell,.dl-simple-schedule-shell){width:100%;max-width:660px;padding:12px clamp(12px,4vw,24px) calc(84px + env(safe-area-inset-bottom))}
+#app :is(.dl-simple-today-shell,.dl-simple-schedule-shell)>.dl-today-brand{
   position:static;min-height:0;margin:0;padding:6px 0;background:transparent!important;
   border:0!important;border-radius:0;box-shadow:none!important;
 }
 #app .dl-today-brand .brand-lockup{display:flex;align-items:center;gap:8px;min-width:0}
 #app .dl-today-brand .brand-mark{width:32px;height:32px;min-width:0;min-height:0;flex:none;border-radius:10px}
 .dl-today-brand-name{color:#542c4b;font-size:.9rem;font-weight:800}
-#app .dl-simple-today-shell>.dl-sync-strip{
+#app :is(.dl-simple-today-shell,.dl-simple-schedule-shell)>.dl-sync-strip{
   min-height:30px;padding:4px 6px;margin:1px 0 4px;background:transparent;
   border:0;box-shadow:none;color:#61485f;
 }
-#app .dl-simple-today-shell>.dl-sync-strip[data-status="attention"]{background:#fff0de;border-radius:10px}
+#app :is(.dl-simple-today-shell,.dl-simple-schedule-shell)>.dl-sync-strip[data-status="attention"]{background:#fff0de;border-radius:10px}
 .dl-today{display:grid;gap:12px;color:#39273e}
 .dl-today-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:2px 0}
 .dl-today-heading h1{font:700 clamp(1.85rem,6vw,2.35rem)/1.1 var(--font-heading,Georgia,serif);margin:0}
@@ -65,6 +65,40 @@ body:has(#app .dl-simple-today-shell){background:linear-gradient(155deg,#fff4ed,
 .dl-today-habits-more>summary{min-height:46px;padding:10px 0;align-content:center;cursor:pointer;color:#713556;font-weight:750;font-size:.9rem}
 .dl-today-habits-more[open]>div{padding-bottom:8px}
 .dl-today-empty{margin:7px 0;color:#674d65;font-size:.88rem}
+
+.dl-schedule{display:grid;gap:12px;color:#39273e}
+.dl-schedule-heading,.dl-schedule-panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px}
+.dl-schedule-heading h1{font:700 clamp(1.85rem,6vw,2.35rem)/1.1 var(--font-heading,Georgia,serif);margin:0}
+.dl-schedule button{font:inherit;cursor:pointer}
+.dl-schedule button.dl-schedule-add{
+  min-height:44px;padding:7px 12px;background:#88416a;color:white;border:1px solid #77325a;
+  border-radius:12px;font-size:.88rem;font-weight:800;
+}
+.dl-schedule-date{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+.dl-schedule-date button,.dl-schedule-date input,.dl-schedule-actions button,.dl-schedule-panel-head button{
+  min-width:0;min-height:44px;background:#fffafd;color:#64415d;border:1px solid #dfc5d6;border-radius:12px;
+}
+.dl-schedule-date button{font-size:1.4rem;line-height:1}
+.dl-schedule-date input{width:100%;padding:6px 9px;font-size:1rem}
+.dl-schedule-panel{min-width:0;padding:12px 13px;background:#fffbfe;border:1px solid #e7d4e4;border-radius:19px;box-shadow:0 3px 10px #7146610a}
+.dl-schedule-panel-head{margin-bottom:4px}
+.dl-schedule-panel-head h2{margin:0;font-size:1.06rem;line-height:1.3;color:#39273e}
+.dl-schedule-panel-head button{padding:5px 8px;font-size:.81rem;font-weight:750}
+.dl-schedule-panel p{margin:8px 0;color:#674d65;font-size:.9rem}
+.dl-schedule .dl-schedule-row{
+  display:grid;grid-template-columns:minmax(62px,auto) minmax(0,1fr) auto;gap:8px;align-items:center;
+  width:100%;min-height:52px;padding:7px 1px 7px 0;background:transparent;color:#39273e;text-align:left;
+  line-height:1.25;border:0;border-bottom:1px solid #eee0e9;border-radius:0;
+}
+.dl-schedule-row:last-child{border-bottom:0}
+.dl-schedule-time{display:grid;gap:2px;font-size:.78rem;color:#70385c;max-width:91px}
+.dl-schedule-entry{display:grid;gap:3px;min-width:0;font-size:.93rem;overflow-wrap:anywhere}
+.dl-schedule-entry small,.dl-schedule-time small{font-size:.75rem;color:#634a60}
+.dl-schedule-row>span:last-child:not(.dl-schedule-entry){color:#875471}
+.dl-schedule-fold>summary{display:list-item;min-height:44px;padding:11px 0;align-content:center;cursor:pointer;color:#713556;font-weight:750;font-size:.87rem}
+.dl-schedule-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dl-schedule-actions button{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:7px 10px;text-align:left;font-size:.88rem;line-height:1.2;font-weight:750}
+
 #app .bottom-nav.dl-main-dock{
   grid-template-columns:repeat(4,minmax(0,1fr));width:min(620px,calc(100% - 16px));bottom:5px;
   padding:4px 6px calc(4px + env(safe-area-inset-bottom))!important;border-radius:20px;

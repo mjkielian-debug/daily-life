@@ -154,7 +154,7 @@ function visualPaperArtShortcuts(page){
 
 
 function dayFlowRangeMode(){try{return localStorage.getItem("dailyLifeDayFlowRange")||"day"}catch(e){return"day"}}
-function setDayFlowRange(mode){try{localStorage.setItem("dailyLifeDayFlowRange",mode)}catch(e){}render()}
+function setDayFlowRange(mode,refresh=true){try{localStorage.setItem("dailyLifeDayFlowRange",mode)}catch(e){}if(refresh)render()}
 function dayFlowSelectDate(date){setItineraryDate(date);setDayFlowRange("day")}
 function dayFlowDateLabel(date,options={weekday:"long",month:"long",day:"numeric"}){return new Date(date+"T12:00:00").toLocaleDateString(undefined,options)}
 function dayFlowRangeMarkup(mode,date){
@@ -209,6 +209,95 @@ function visualDayFlowView(){
  const subtitle=mode==="week"?"Your week, at a glance":mode==="month"?"Your month, at a glance":date===ymd()?"Your day, in motion":date===shiftDateString(ymd(),1)?"Tomorrow’s flow":"Your day, in motion";
  return `<section class="day-flow-dashboard"><style>.day-flow-dashboard{--df-ink:#292432;--df-soft:#756c7b;--df-line:#e9e2eb;--df-violet:#9574ad;--df-pink:#f4dfea;color:var(--df-ink)}.vh-profile-home .day-flow-dashboard{grid-column:1/-1;width:100%;max-width:none}.day-flow-dashboard h1,.day-flow-dashboard h2,.day-flow-dashboard p{margin:0}.df-glance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.df-glance button{display:grid;gap:4px;text-align:left;background:#fff;border:1px solid var(--df-line);border-radius:15px;padding:11px;color:var(--df-ink)}.df-glance button>span{font-size:.63rem;font-weight:800;letter-spacing:.12em;color:var(--df-violet)}.df-glance button>b{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.df-glance button>b small{font-size:.68rem;color:var(--df-soft)}.df-glance button>small{font-size:.7rem;color:var(--df-soft)}.df-heading,.df-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.df-heading{margin:10px 0 16px}.df-heading h1{font-size:1.7rem}.df-heading p,.df-section-head button,.df-timeline-footer button{color:var(--df-soft)}.df-kicker{font-size:.68rem;letter-spacing:.16em;font-weight:800;color:var(--df-violet)}.df-add,.df-section-head button,.df-timeline-footer button{border:0;border-radius:999px;padding:9px 13px;background:#f7eff8;font-weight:700}.df-range-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}.df-range,.df-calendar{border:1px solid var(--df-line);background:#fff;border-radius:999px;padding:9px 13px;font:inherit;font-size:.82rem;font-weight:700;color:var(--df-ink)}.df-range.selected{background:#30283a;color:white;border-color:#30283a}.df-calendar{position:relative;display:flex;gap:6px;align-items:center}.df-calendar input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.df-timeline,.df-routines,.df-range-overview{background:#fff;border:1px solid var(--df-line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 8px 26px #34233b0b}.df-section-head{margin-bottom:13px}.df-section-head h2{font-size:1.05rem;margin-top:3px}.df-now-line{display:flex;align-items:center;gap:8px;margin:6px 0 4px;color:var(--df-violet);font-size:.73rem}.df-now-line time{font-size:.86rem;font-weight:800;color:var(--df-ink)}.df-now-rule{height:1px;background:#d9c5e4;flex:1}.df-now-dot{width:8px;height:8px;background:#a477b9;border-radius:50%;box-shadow:0 0 0 4px #f0e5f4}.df-block-list{position:relative}.df-block-list:before,.df-earlier-items:before{content:"";position:absolute;left:76px;top:8px;bottom:8px;width:1px;background:var(--df-line)}.df-block{position:relative;width:100%;display:grid;grid-template-columns:55px 16px minmax(0,1fr) 14px;gap:8px;align-items:start;text-align:left;padding:11px 0;border:0;border-bottom:1px solid #f1edf2;background:transparent;color:inherit;font:inherit}.df-block-time{font-size:.76rem;font-weight:800;text-align:right}.df-block-time small{display:block;font-size:.67rem;color:var(--df-soft);font-weight:500}.df-block-mark{width:9px;height:9px;margin:4px auto;background:#b5a3c4;border:2px solid #fff;box-shadow:0 0 0 1px #b5a3c4;border-radius:50%;z-index:1}.df-block.current .df-block-mark{background:#8c65a7;box-shadow:0 0 0 4px #f0e5f4}.df-block.open .df-block-mark{background:white;box-shadow:0 0 0 1px #c9c0cc}.df-block-content{display:grid;gap:3px;min-width:0}.df-block-content small{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--df-soft)}.df-block-content b{font-size:.94rem}.df-block-content>span{font-size:.78rem;color:var(--df-soft)}.df-block-arrow{color:#a79daa}.df-block.done .df-block-content b{text-decoration:line-through;opacity:.62}.df-earlier{margin:5px 0 9px;background:#faf8fb;border-radius:12px;padding:9px 11px}.df-earlier summary{color:var(--df-soft);font-size:.8rem;font-weight:700;cursor:pointer}.df-earlier-items{position:relative;margin-top:6px}.df-open-time{display:flex;align-items:center;gap:10px;padding:16px 0;color:var(--df-violet)}.df-open-time div{display:grid;gap:3px;flex:1;color:var(--df-ink)}.df-open-time small,.df-range-overview p,.df-routines>p{color:var(--df-soft);font-size:.78rem}.df-open-time button{width:36px;height:36px;border:0;border-radius:50%;background:var(--df-pink);font-size:1.15rem}.df-timeline-footer{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.df-routine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.df-routine{display:grid;gap:4px;text-align:left;border:1px solid var(--df-line);border-radius:14px;padding:10px;background:#fff;color:var(--df-ink)}.df-routine b{font-size:.74rem}.df-routine strong{font-size:1.15rem}.df-routine small{font-size:.68rem;color:var(--df-soft)}.df-mini-track{height:5px;border-radius:8px;background:#eee8f0}.df-mini-track i{display:block;height:100%;border-radius:8px;background:#9b79ad}.df-routines>p{margin-top:9px}.df-date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.df-date-card{min-width:0;min-height:86px;display:grid;align-content:start;justify-items:start;gap:3px;border:1px solid var(--df-line);border-radius:12px;padding:8px 6px;background:#fff;color:var(--df-ink);text-align:left}.df-date-card.today{border-color:#b48bc7}.df-date-card.selected{background:#f4e9f5;border-color:#9474aa}.df-date-card small,.df-date-card span,.df-date-card em{font-size:.62rem;color:var(--df-soft)}.df-date-card strong{font-size:1.05rem}.df-date-card em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.df-date-grid.month{grid-template-columns:repeat(7,minmax(0,1fr))}.df-range-overview>p{margin-top:12px}@media(max-width:450px){.df-date-card{min-height:70px;padding:6px 4px}.df-date-card small{font-size:.58rem}.df-date-card em{display:none}.df-timeline,.df-routines,.df-range-overview{padding:13px}.df-calendar span{display:none}}</style><header class="df-heading"><div><span class="df-kicker">YOUR DAY IN MOTION</span><h1>Day Flow</h1><p>${esc(subtitle)}</p></div><button type="button" class="df-add" onclick="openItineraryBlock('${date}')">＋ Block</button></header>${dayFlowRangeMarkup(mode,date)}${mode==="week"||mode==="month"?dayFlowWeekMonthOverview(mode,date):dayFlowAtAGlance(date)+dayFlowTimeline(date)}</section>`;
 }
+
+function openDailyLifeSchedule(){
+ if(view!=="schedule"&&view!=="itinerary"){
+  itineraryDate=ymd();
+  localStorage.setItem("dailyLifeItineraryDate",itineraryDate);
+ }
+ setView("schedule");
+}
+
+function openScheduleDayFlow(){
+ setDayFlowRange("day",false);
+ setView("itinerary",{preserveItineraryDate:true});
+}
+
+function scheduleClock(value){
+ return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(String(value||""))?String(value):"";
+}
+
+function scheduleOverviewItems(date,now=new Date()){
+ const statusOf=event=>String(event.status||"").trim().toLowerCase();
+ const isCanceled=event=>["canceled","cancelled"].includes(statusOf(event));
+ const today=ymd(now),events=(state.events||[]).filter(event=>event.date===date&&String(event.title||"").trim()&&!["paused","archived"].includes(statusOf(event)));
+ const rows=[...dedupeEventList(events.filter(event=>!isCanceled(event))),...dedupeEventList(events.filter(isCanceled))].map(event=>({
+  type:"event",id:event.id,title:event.title,start:scheduleClock(event.startTime),end:scheduleClock(event.endTime),
+  canceled:isCanceled(event),detail:[event.child,event.location].filter(Boolean).join(" · "),
+  status:isCanceled(event)?"Canceled":statusOf(event)==="tentative"?"Tentative":["completed","done"].includes(statusOf(event))?"Completed":""
+ }));
+ const shift=workForDate(date),planned=state.settings?.itinerary?.workScheduleOverrides?.[date]?.workday===true;
+ const clockIn=date<=today?scheduleClock(shift?.start):"",scheduledStart=scheduleClock(shift?.scheduled);
+ if(clockIn||scheduledStart||(planned&&!isConfirmedWorkOffDate(date))){
+  const clockOut=clockIn&&workEndConfirmed(shift,now)&&(!shift.endApproximate||shift.timecardVerified)?scheduleClock(shift.end):"";
+  const detail=clockIn?(clockOut?"Actual punches":"Clock-in logged · Clock-out unconfirmed"):(scheduledStart?"Scheduled":"Scheduled workday");
+  rows.push({type:"shift",title:"UPS preload",start:clockIn||scheduledStart,end:clockIn?clockOut:scheduleClock(shift?.scheduledEnd),detail,openShift:!!clockIn&&!clockOut});
+ }
+ const routeStart=scheduleClock(shift?.deliveryStart),routeEnd=scheduleClock(shift?.deliveryEnd);
+ if(date<=today&&(routeStart||routeEnd||Number(shift?.ssdHours)>0||Number(shift?.ssdMiles)>0)){
+  rows.push({type:"route",title:"SSD route",start:routeStart,end:routeEnd,detail:"Route log"});
+ }
+ for(const block of itineraryCustomBlocks(date)){
+  if(!String(block.title||"").trim())continue;
+  rows.push({type:"block",id:block.id,title:block.title,start:scheduleClock(block.start),end:scheduleClock(block.end),detail:"Time block",status:block.done?"Completed":""});
+ }
+ const timeOrder=row=>hmMinutes(row.start||row.end)??Infinity;
+ return rows.sort((a,b)=>timeOrder(a)-timeOrder(b));
+}
+
+function openScheduleOverviewItem(type,date,id){
+ if(type==="event"&&id)openEventDetails(date,id);
+ else if(type==="block"&&id)openTimeBlockDetails(date,id);
+ else if(type==="shift")openWork(date);
+ else if(type==="route")openSSDRouteQuickLog(date);
+}
+
+function scheduleOverviewRow(row,date){
+ const time=row.start?fmtClock(row.start):row.end?"Ends "+fmtClock(row.end):"Time not set";
+ const status=[row.detail,row.status].filter(Boolean).join(" · ");
+ const body=`<span class="dl-schedule-time"><b>${esc(time)}</b>${row.start&&row.end?`<small>${esc(fmtClock(row.end))}</small>`:""}</span><span class="dl-schedule-entry"><strong>${esc(row.title)}</strong>${status?`<small>${esc(status)}</small>`:""}</span>`;
+ if(!row.id&&(row.type==="event"||row.type==="block"))return `<div class="dl-schedule-row">${body}</div>`;
+ return `<button type="button" class="dl-schedule-row" data-type="${row.type}" data-id="${esc(row.id==null?"":String(row.id))}" data-date="${esc(date)}" onclick="openScheduleOverviewItem(this.dataset.type,this.dataset.date,this.dataset.id)">${body}<span aria-hidden="true">›</span></button>`;
+}
+
+function visualScheduleView(){
+ const now=new Date(),today=ymd(now),date=itineraryDate||today,minute=now.getHours()*60+now.getMinutes();
+ const rows=scheduleOverviewItems(date,now),canceled=rows.filter(row=>row.canceled),earlier=[],visible=[];
+ for(const row of rows.filter(row=>!row.canceled)){
+  const start=hmMinutes(row.start),end=hmMinutes(row.end),cutoff=end!==null&&(start===null||end>=start)?end:start;
+  const earlierToday=date===today&&!row.openShift&&cutoff!==null&&cutoff<minute&&!(start!==null&&end!==null&&end<start);
+  (earlierToday?earlier:visible).push(row);
+ }
+ const rowList=items=>items.map(row=>scheduleOverviewRow(row,date)).join("");
+ const disclosure=(id,label,items)=>items.length?`<details id="${id}" class="dl-schedule-fold" ${document.getElementById(id)?.open?"open":""}><summary>${label} (${items.length})</summary>${rowList(items)}</details>`:"";
+ const dayLabel=date===today?"Today":date===shiftDateString(today,1)?"Tomorrow":dayFlowDateLabel(date);
+ return `<section class="dl-schedule" aria-labelledby="dl-schedule-heading">
+  <div class="dl-schedule-heading"><h1 id="dl-schedule-heading">Schedule</h1><button type="button" class="dl-schedule-add" onclick="openEvent(itineraryDate||ymd(),'','',true)">+ Add event</button></div>
+  <div class="dl-schedule-date" role="group" aria-label="Choose schedule date">
+    <button type="button" aria-label="Previous day" onclick="shiftItineraryDate(-1)">‹</button>
+    <input type="date" value="${esc(date)}" aria-label="Schedule date" onchange="setItineraryDate(this.value)">
+    <button type="button" aria-label="Next day" onclick="shiftItineraryDate(1)">›</button>
+  </div>
+  <section class="dl-schedule-panel" aria-labelledby="dl-schedule-day">
+    <div class="dl-schedule-panel-head"><h2 id="dl-schedule-day">${esc(dayLabel)}</h2>${date!==today?`<button type="button" onclick="setItineraryDate(ymd())">Back to today</button>`:""}</div>
+    ${visible.length?rowList(visible):`<p>${earlier.length?"Nothing else on the calendar today.":"No events or shifts on this date."}</p>`}
+    ${disclosure("dl-schedule-earlier","Earlier today",earlier)}
+    ${disclosure("dl-schedule-canceled","Canceled",canceled)}
+  </section>
+  <div class="dl-schedule-actions"><button type="button" onclick="openScheduleDayFlow()">Full Day Flow <span aria-hidden="true">›</span></button><button type="button" onclick="openWeeklyWorkSchedule()">This week at UPS <span aria-hidden="true">›</span></button></div>
+ </section>`;
+}
+
 function setSpiritualityPage(section){
  const allowed=["overview","reading","tarot","spread","journal","history","moon","rituals","practice"];
  window.dailyLifeSpiritualitySection=allowed.includes(section)?section:"overview";
@@ -236,6 +325,7 @@ function visualSpiritualityView(){
 }
 
 function visualHubView(page){
+ if(page==="schedule")return visualScheduleView();
  if(page==="itinerary")return visualDayFlowView();
  if(page==="spirituality")return visualSpiritualityView();
  const c=visualHubModel(page);if(!c.title)return"";
