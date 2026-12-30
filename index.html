@@ -253,7 +253,7 @@ window.__dailyLifeEarlyBootTimer=setTimeout(()=>{
 </script>
 <input id="restoreFile" type="file" accept="application/json" hidden>
 <input id="payrollFile" type="file" accept="application/pdf" hidden>
-<script src="visual-hubs.js?v=20261229-simple-schedule1"></script>
+<script src="visual-hubs.js?v=20261229-ssd-import1"></script>
 <script src="monster-high-collection.js?v=20261110-open-route-home2"></script>
 <script src="life-sim-ui.js?v=20261105-renderstats1"></script>
 <script>
@@ -298,7 +298,7 @@ async function dbClear(){
 <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.__DailyLifeSupabaseReady=true;window.dailyLifeCloudLibraryReady&&window.dailyLifeCloudLibraryReady()"></script>
 <script async src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="cloud.js?v=20261115-wardrobe-cloud-sync1"></script>
+<script src="cloud.js?v=20261229-ssd-import1"></script>
 <script src="sharing.js?v=20261002-share7"></script>
 <script src="finance-cloud.js?v=20261111-spanish-bridge5"></script>
 <script src="chase-balance.js?v=20261014-chase2"></script>
@@ -329,7 +329,7 @@ const blankState=()=>({
   tasks:[],workShifts:[],sleepLogs:[],waterLogs:[],stretchLogs:[],selfCare:[],selfCareActivities:[],wellnessLogs:[],dailyReviews:[],tarotDraws:[],spiritualityPracticeLogs:[],spiritualityJournal:[],foodLogs:[],readingLogs:[],chores:[],
   peopleProfiles:[],birthdaySuggestions:[],kidsMoneyAccounts:[],kidsMoneyTransactions:[],kidsMoneyReconciliations:[],schoolGrades:[],kidSchoolPortfolio:[],schoolAssignments:[],itineraryBlocks:[],dayFlowChecks:[],dayFlowFinishedTasks:[],itineraryNotes:{},inventoryItems:[],houseRooms:[],inventoryLocations:[],paperItems:[],kidArtworks:[],optionalPracticeSessions:[],optionalPracticeProofs:[],paperRewardsRedeemed:[],utilityBillHistory:[],pets:[],petLogs:[],petRecords:[],petCareRoutines:[],plants:[],plantLogs:[],plantCareRoutines:[],gardenTasks:[],gardenJournal:[],gardenSeeds:[],projects:[],hobbyProjects:[],vehicles:[],vehicleServices:[],orders:[],deliveries:[],workouts:[],relationshipCheckins:[],meals:[],mealSuggestions:[],mealFeedback:[],pantryScans:[],pantry:{items:[],updatedAt:"",scanId:""},shopping:[],homeLogs:[],outfits:[],tireLogs:[],events:[],paychecks:[],expectedIncome:[],employmentProfiles:[],incomeSeasonality:[],accounts:[],bills:[],retirement:[],savingsGoals:[],budget:{months:{},spending:[]}
 });
-const APP_BUILD="20261229-simple-schedule1";
+const APP_BUILD="20261229-ssd-import1";
 let appStartupReady=false;
 let startupRenderCompleted=false;
 let appHydrating=true;
@@ -694,6 +694,9 @@ function workShiftHasActual(w){
   if(/scheduled off|no card|off day|not worked/.test(payCode)&&!w.start&&!w.end&&Number(w.officialHours||0)<=0&&Number(w.officialGrossPay||0)<=0)return false;
   return !!(w.start||w.end||Number(w.officialHours||0)>0||Number(w.officialGrossPay||0)>0);
 }
+function workShiftHasSSDRoute(w){
+  return !!(w?.deliveryStart||w?.deliveryEnd||Number(w?.ssdHours)>0||Number(w?.ssdMiles)>0);
+}
 function scheduledWorkTask(t){
   return !!(t&&String(t.title||"")==="UPS shift"&&(String(t.generated||"")==="work-schedule"||/^Scheduled\s+\d{1,2}:\d{2}/i.test(String(t.notes||""))));
 }
@@ -703,7 +706,7 @@ function sanitizeWorkScheduleData(target){
     if(!w?.date||!/^\d{4}-\d{2}-\d{2}$/.test(String(w.date)))return true;
     if(isConfirmedWorkOffDate(w.date))return false;
     const wd=new Date(w.date+"T12:00:00").getDay();
-    return days.has(wd)||itinerary.workScheduleOverrides?.[w.date]?.workday===true||workShiftHasActual(w);
+    return days.has(wd)||itinerary.workScheduleOverrides?.[w.date]?.workday===true||workShiftHasActual(w)||workShiftHasSSDRoute(w);
   });
   target.tasks=(target.tasks||[]).filter(t=>{
     if(!scheduledWorkTask(t)||!t.date)return true;

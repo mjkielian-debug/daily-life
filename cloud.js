@@ -1148,6 +1148,7 @@ function cloudSchedulePush(fromRetry=false){
 
 function cloudEntryAlreadyApplied(id){
   if((state.settings?.appliedCloudEntryIds||[]).includes(id))return true;
+  if((state.workShifts||[]).some(shift=>shift.ssdRouteCloudEntryId===id))return true;
   const arrays=["utilityBillHistory","paperItems","tasks","workShifts","sleepLogs","waterLogs","stretchLogs","selfCare","selfCareActivities","tarotDraws","spiritualityPracticeLogs","spiritualityJournal","foodLogs","readingLogs","chores","peopleProfiles","birthdaySuggestions","kidsMoneyAccounts","kidsMoneyTransactions","schoolGrades","schoolAssignments","pets","petLogs","petRecords","petCareRoutines","plants","plantLogs","plantCareRoutines","gardenTasks","gardenJournal","gardenSeeds","projects","vehicles","vehicleServices","orders","deliveries","workouts","relationshipCheckins","meals","mealSuggestions","mealFeedback","pantryScans","shopping","homeLogs","tireLogs","events","paychecks","expectedIncome","employmentProfiles","incomeSeasonality"];
   return arrays.some(key=>Array.isArray(state[key])&&state[key].some(x=>x.cloudEntryId===id));
 }
@@ -1155,6 +1156,93 @@ function cloudMarkEntryApplied(id){
   if(!state.settings.appliedCloudEntryIds)state.settings.appliedCloudEntryIds=[];
   if(!state.settings.appliedCloudEntryIds.includes(id))state.settings.appliedCloudEntryIds.push(id);
   if(state.settings.appliedCloudEntryIds.length>3000)state.settings.appliedCloudEntryIds=state.settings.appliedCloudEntryIds.slice(-2500);
+}
+
+function cloudWorkShiftIsSSD(payload){
+  const role=String(payload.job||payload.title||"");
+  return /\b(?:ssd|delivery)\b/i.test(role)&&!/\b(?:preload|inside)\b/i.test(role);
+}
+
+function cloudImportSSDRoute(shift,p,row){
+  const reportedAt=Date.parse(row.updated_at||row.created_at||"");
+  const savedAt=Date.parse(shift.ssdRouteUpdatedAt||"");
+  if(shift.ssdRouteSource==="user-confirmed"||savedAt>reportedAt)return false;
+  const fields={};
+  for(const [key,value] of [["deliveryStart",p.deliveryStart||p.start],["deliveryEnd",p.deliveryEnd||p.end]]){
+    const time=String(value||"").trim();
+    if(/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(time))fields[key]=time.padStart(5,"0");
+  }
+  const routeStart=Number(p.ssdOdometerStart??p.odometerStart);
+  const routeEnd=Number(p.ssdOdometerEnd??p.odometerEnd);
+  if(Number.isSafeInteger(routeStart)&&Number.isSafeInteger(routeEnd)&&
+    routeStart>=1000&&routeEnd>=routeStart&&routeEnd-routeStart<=500&&routeEnd<=9999999){
+    fields.ssdOdometerStart=routeStart;
+    fields.ssdOdometerEnd=routeEnd;
+    fields.ssdMiles=routeEnd-routeStart;
+  }else{
+    const miles=p.ssdMiles??p.deliveryMiles;
+    if(miles!=null&&String(miles).trim()!==""&&Number(miles)>=0&&Number(miles)<=2000)fields.ssdMiles=Number(miles);
+  }
+  // Elapsed route time from a supervisor text does not verify paid hours.
+  if(p.ssdHours!=null&&String(p.ssdHours).trim()!==""&&Number(p.ssdHours)>=0&&Number(p.ssdHours)<=24){
+    fields.ssdHours=Number(p.ssdHours);
+  }
+  if(!Object.keys(fields).length)return false;
+  Object.assign(shift,fields,{ssdRouteCloudEntryId:row.id,ssdRouteSource:String(p.source||"Imported SSD report")});
+  if(Number.isFinite(reportedAt))shift.ssdRouteUpdatedAt=new Date(reportedAt).toISOString();
+  return true;
+}
+
+function cloudImportPreloadShift(x,p,row){
+  if(p.status==="scheduled"&&p.timecardVerified!==true){
+    if(p.scheduled)x.scheduled=String(p.scheduled);
+    if(p.scheduledEnd)x.scheduledEnd=String(p.scheduledEnd);
+    if(!workShiftHasActual(x)){
+      Object.assign(x,{status:"scheduled",notes:String(p.notes??x.notes??""),source:String(p.source||x.source||""),cloudEntryId:row.id});
+    }
+    return;
+  }
+  Object.assign(x,{scheduled:String(p.scheduled||x.scheduled||""),start:String(p.start||x.start||""),end:String(p.end||x.end||""),rate:Number(p.rate??x.rate??0),status:String(p.status||x.status||""),endedUnknown:p.endedUnknown!==undefined?!!p.endedUnknown:!!x.endedUnknown,notes:String(p.notes??x.notes??""),source:String(p.source||x.source||""),cloudEntryId:row.id});
+  if(p.officialHours!==undefined&&Number.isFinite(Number(p.officialHours)))x.officialHours=Number(p.officialHours);
+  if(p.officialGrossPay!==undefined&&Number.isFinite(Number(p.officialGrossPay)))x.officialGrossPay=Number(p.officialGrossPay);
+  if(p.officialRate!==undefined&&Number.isFinite(Number(p.officialRate)))x.officialRate=Number(p.officialRate);
+  if(p.rawStartDecimal!==undefined&&Number.isFinite(Number(p.rawStartDecimal)))x.rawStartDecimal=Number(p.rawStartDecimal);
+  if(p.rawEndDecimal!==undefined&&Number.isFinite(Number(p.rawEndDecimal)))x.rawEndDecimal=Number(p.rawEndDecimal);
+  if(p.payCode!==undefined)x.payCode=String(p.payCode||"");
+  if(p.timecardVerified!==undefined)x.timecardVerified=!!p.timecardVerified;
+  if(p.timecardUpdatedAt!==undefined)x.timecardUpdatedAt=String(p.timecardUpdatedAt||"");
+  if(x.end){x.endedUnknown=false;if(!x.status||x.status==="completed-needs-end")x.status="completed"}
+}
+
+function cloudRepairLegacySSDShifts(shifts,entries){
+  const routes=new Map(),preloadByDate=new Map();
+  for(const row of entries){
+    if(row.category!=="work_shift"||!row.local_date||!row.payload)continue;
+    const p=row.payload;
+    if(cloudWorkShiftIsSSD(p))routes.set(row.id,row);
+    else if(/\bpreload\b/i.test(String(p.job||p.title||""))){
+      const records=preloadByDate.get(row.local_date)||[];
+      records.push(row);
+      preloadByDate.set(row.local_date,records);
+    }
+  }
+  let repaired=0;
+  for(const shift of shifts){
+    if(!shift.start||!shift.end||shift.timecardVerified||shift.splitWorkSegments)continue;
+    const route=routes.get(shift.cloudEntryId),preloads=preloadByDate.get(shift.date);
+    if(!route||route.local_date!==shift.date||preloads?.length!==1)continue;
+    const p=route.payload,preload=preloads[0],actual=preload.payload;
+    // The preload fields must still match the old SSD import exactly.
+    if(shift.start!==p.start||shift.end!==p.end||shift.source!==p.source||
+      String(shift.notes||"")!==String(p.notes||"")||String(shift.scheduled||"")!==String(actual.scheduled||""))continue;
+    if(!cloudImportSSDRoute(shift,p,route)&&!(shift.deliveryStart&&shift.deliveryEnd))continue;
+    Object.assign(shift,{start:"",end:"",status:"",endedUnknown:false,notes:"",source:""});
+    if(actual.rate==null&&p.rate!=null&&Number(shift.rate)===Number(p.rate))delete shift.rate;
+    cloudImportPreloadShift(shift,actual,preload);
+    if(actual.rate==null&&shift.rate===0)delete shift.rate;
+    repaired++;
+  }
+  return repaired;
 }
 
 function cloudApplyLifeEntry(row){
@@ -1259,32 +1347,19 @@ function cloudApplyLifeEntry(row){
         state.workShifts=(state.workShifts||[]).filter(x=>x.date!==date);
         return false;
       }
-      let x=state.workShifts.find(x=>x.date===date);
-      if(!x){x=common;state.workShifts.push(x)}
-      Object.assign(x,{scheduled:String(p.scheduled||x.scheduled||""),start:String(p.start||x.start||""),end:String(p.end||x.end||""),rate:Number(p.rate??x.rate??0),status:String(p.status||x.status||""),endedUnknown:p.endedUnknown!==undefined?!!p.endedUnknown:!!x.endedUnknown,notes:String(p.notes??x.notes??""),source:String(p.source||x.source||""),cloudEntryId:row.id});
-      // Copy confirmed SSD odometer pairs from imported route/supervisor logs.
-      // Do not infer a car odometer from reimbursement miles alone.
-      const sourceText=[p.job,p.title,p.source].filter(Boolean).join(" ");
-      const routeStart=Number(p.ssdOdometerStart??p.odometerStart);
-      const routeEnd=Number(p.ssdOdometerEnd??p.odometerEnd);
-      if(/ssd|delivery|route/i.test(sourceText)&&Number.isSafeInteger(routeStart)&&Number.isSafeInteger(routeEnd)&&
-        routeStart>=1000&&routeEnd>=routeStart&&routeEnd-routeStart<=500&&routeEnd<=9999999){
-        const priorEnd=Number(x.ssdOdometerEnd||0);
-        if(routeEnd>=priorEnd){
-          x.ssdOdometerStart=routeStart;x.ssdOdometerEnd=routeEnd;
-          x.ssdMiles=routeEnd-routeStart;
-          x.ssdRouteSource=String(p.source||"Imported confirmed SSD log");
-        }
+      const existing=state.workShifts.find(x=>x.date===date);
+      if(cloudWorkShiftIsSSD(p)){
+        const shift=existing||{id:common.id,date};
+        if(cloudImportSSDRoute(shift,p,row)&&!existing)state.workShifts.push(shift);
+        return true;
       }
-      if(p.officialHours!==undefined&&Number.isFinite(Number(p.officialHours)))x.officialHours=Number(p.officialHours);
-      if(p.officialGrossPay!==undefined&&Number.isFinite(Number(p.officialGrossPay)))x.officialGrossPay=Number(p.officialGrossPay);
-      if(p.officialRate!==undefined&&Number.isFinite(Number(p.officialRate)))x.officialRate=Number(p.officialRate);
-      if(p.rawStartDecimal!==undefined&&Number.isFinite(Number(p.rawStartDecimal)))x.rawStartDecimal=Number(p.rawStartDecimal);
-      if(p.rawEndDecimal!==undefined&&Number.isFinite(Number(p.rawEndDecimal)))x.rawEndDecimal=Number(p.rawEndDecimal);
-      if(p.payCode!==undefined)x.payCode=String(p.payCode||"");
-      if(p.timecardVerified!==undefined)x.timecardVerified=!!p.timecardVerified;
-      if(p.timecardUpdatedAt!==undefined)x.timecardUpdatedAt=String(p.timecardUpdatedAt||"");
-      if(x.end){x.endedUnknown=false;if(!x.status||x.status==="completed-needs-end")x.status="completed"}
+      const x=existing||common;
+      if(!existing)state.workShifts.push(x);
+      cloudImportPreloadShift(x,p,row);
+      const workSource=[p.job,p.title,p.source].filter(Boolean).join(" ");
+      if(p.deliveryStart||p.deliveryEnd||/\b(?:ssd|delivery|route)\b/i.test(workSource)){
+        cloudImportSSDRoute(x,{...p,start:"",end:""},row);
+      }
       return true;
     }
     case "tire":
@@ -2220,10 +2295,13 @@ async function cloudPullLifeEntries(showAlert=false){
       offset+=batchSize;
     }
     const fresh=incoming.filter(row=>row?.id&&!cloudEntryAlreadyApplied(row.id));
+    const workShifts=(state.workShifts||[]).map(shift=>({...shift}));
+    const repaired=cloudRepairLegacySSDShifts(workShifts,incoming);
     const petProfileEntryIds=new Set();
-    if(fresh.length){
+    if(fresh.length||repaired){
       originalState=state;
       state=structuredClone(originalState);
+      if(repaired)state.workShifts=workShifts;
       staged=true;
       for(const row of fresh){
         if(cloudApplyLifeEntry(row)){
@@ -2231,7 +2309,7 @@ async function cloudPullLifeEntries(showAlert=false){
           if(row.category==="pet_profile")petProfileEntryIds.add(row.id);
         }
       }
-      if(applied){
+      if(applied||repaired){
         if(typeof sanitizeWorkScheduleData==="function")sanitizeWorkScheduleData(state);
         // Commit the whole imported batch to the on-device database at once.
         await dbSet("state",state);
@@ -2253,7 +2331,8 @@ async function cloudPullLifeEntries(showAlert=false){
     if(showAlert){
       const capNote=totalRows>=maxRows?" The sync reached its safety limit; older entries remain safe in cloud but were not scanned in this pass.":"";
       const message=applied?("Added "+applied+" new ChatGPT log entr"+(applied===1?"y":"ies")+" to this device."):"No new ChatGPT logs to add.";
-      alert(message+capNote);
+      const repairs=repaired?" Corrected SSD times filed under preload for "+repaired+" work "+(repaired===1?"day.":"days."):"";
+      alert(message+repairs+capNote);
     }
     if(cloudUser()){
       localStorage.setItem(cloudMetaKey("lastLifePull"),new Date().toISOString());

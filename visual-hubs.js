@@ -243,8 +243,9 @@ function scheduleOverviewItems(date,now=new Date()){
   const detail=clockIn?(clockOut?"Actual punches":"Clock-in logged · Clock-out unconfirmed"):(scheduledStart?"Scheduled":"Scheduled workday");
   rows.push({type:"shift",title:"UPS preload",start:clockIn||scheduledStart,end:clockIn?clockOut:scheduleClock(shift?.scheduledEnd),detail,openShift:!!clockIn&&!clockOut});
  }
- const routeStart=scheduleClock(shift?.deliveryStart),routeEnd=scheduleClock(shift?.deliveryEnd);
- if(date<=today&&(routeStart||routeEnd||Number(shift?.ssdHours)>0||Number(shift?.ssdMiles)>0)){
+ const route=(state.workShifts||[]).find(row=>row.date===date);
+ const routeStart=scheduleClock(route?.deliveryStart),routeEnd=scheduleClock(route?.deliveryEnd);
+ if(date<=today&&workShiftHasSSDRoute(route)){
   rows.push({type:"route",title:"SSD route",start:routeStart,end:routeEnd,detail:"Route log"});
  }
  for(const block of itineraryCustomBlocks(date)){
