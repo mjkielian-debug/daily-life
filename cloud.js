@@ -1675,9 +1675,12 @@ function cloudApplyLifeEntry(row){
     }
     case "delivery_update":{
       if(!Array.isArray(state.deliveries))state.deliveries=[];
-      let x=state.deliveries.find(x=>x.cloudEntryId===row.id||String(x.externalId||"")===String(row.external_id||""));
-      if(!x){x={id:uid(),kind:"package",cloudEntryId:row.id,externalId:String(row.external_id||"")};state.deliveries.push(x)}
-      Object.assign(x,{carrier:String(p.carrier||x.carrier||""),sender:String(p.sender||x.sender||""),status:String(p.status||x.status||"expected"),expectedDate:String(p.expectedDate||p.date||x.expectedDate||date),notes:String(p.notes||x.notes||"")});
+      const externalId=String(row.external_id||"").trim();
+      let x=state.deliveries.find(x=>x.cloudEntryId===row.id||(externalId&&x.externalId===externalId));
+      if(!x){x={id:uid(),kind:"package",cloudEntryId:row.id,externalId};state.deliveries.push(x)}
+      const expectedDate=[p.expectedDate,p.estimatedDeliveryDate,p.date]
+        .map(value=>String(value??"").trim()).find(value=>/^\d{4}-\d{2}-\d{2}$/.test(value));
+      Object.assign(x,{carrier:String(p.carrier||x.carrier||""),sender:String(p.sender||x.sender||""),status:String(p.status||x.status||"expected"),expectedDate:expectedDate||x.expectedDate||"",notes:String(p.notes||x.notes||"")});
       return true;
     }
     case "bank_exit_plan":{

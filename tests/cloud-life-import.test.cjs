@@ -24,7 +24,7 @@ function harness({failFetch=false,failSave=false,existing=false,rows,workShifts=
  const original={
   settings:{appliedCloudEntryIds:existing?["item-1"]:[...appliedIds]},
   waterLogs:existing?[{id:"log-old",cloudEntryId:"item-1",oz:26,date:"2026-11-15"}]:[],
-  tasks:[],pets:[],workShifts
+  tasks:[],pets:[],workShifts,deliveries:[]
  };
  const locals=new Map(),incoming=rows||[{id:"item-1",category:"water",source:"chatgpt",local_date:"2026-11-15",payload:{oz:26}}];
  let persisted=null,pushCalls=0,renders=0,saveCalls=0,sequence=0;
@@ -86,6 +86,34 @@ test("already imported entries are not duplicated",async()=>{
  assert.equal(h.ctx.state.waterLogs.length,1);
  assert.equal(h.saveCalls(),0);
  assert.equal(h.locals.get("test:lastLifePullCount"),"0");
+});
+
+test("package imports use the carrier's estimate and leave unknown arrivals blank",async()=>{
+ const carrierNotice={id:"carrier",external_id:"parcel-1",category:"delivery_update",local_date:sampleDate,
+  payload:{sender:"Carrier",status:"in_transit",estimatedDeliveryDate:"2026-10-22"}};
+ const shippingNotice={id:"ship-email",category:"delivery_update",local_date:sampleDate,
+  payload:{sender:"Store",status:"shipped",shipDate:sampleDate}};
+ const statusUpdate={id:"update",external_id:"parcel-1",category:"delivery_update",local_date:"2026-10-20",
+  payload:{status:"out_for_delivery"}};
+ const h=harness({rows:[carrierNotice,shippingNotice,statusUpdate]});
+ assert.equal(await h.read(),3);
+ assert.equal(h.ctx.state.deliveries.length,2);
+ const [tracked,unknown]=h.ctx.state.deliveries;
+ assert.equal(tracked.expectedDate,"2026-10-22");
+ assert.equal(tracked.status,"out_for_delivery");
+ assert.equal(unknown.expectedDate,"");
+});
+
+test("notices without a package ID do not overwrite earlier parcels",async()=>{
+ const category="delivery_update";
+ const h=harness({rows:[
+  {id:"first",category,local_date:sampleDate,payload:{sender:"Store A",expectedDate:"2026-10-22"}},
+  {id:"second",category,local_date:sampleDate,payload:{sender:"Store B",date:"2026-10-23"}}
+ ]});
+ assert.equal(await h.read(),2);
+ assert.deepEqual(Array.from(h.ctx.state.deliveries,p=>[p.sender,p.expectedDate]),[
+  ["Store A","2026-10-22"],["Store B","2026-10-23"]
+ ]);
 });
 
 function shiftEntry(id,payload){

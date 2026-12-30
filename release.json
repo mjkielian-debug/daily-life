@@ -1,6 +1,6 @@
 {
-  "build": "20261229-ssd-import1",
-  "released": "2026-12-29",
-  "ui": "Schedule opens to a short list of saved events, shifts and time blocks for the selected date. SSD routes and preload punches have separate entries. Full Day Flow is available from Schedule. Adding an event starts with its title, date and times. Today retains quick logging, a short task list and Browse.",
+  "build": "20261230-delivery-dates1",
+  "released": "2026-12-30",
+  "ui": "Schedule opens to a short list of saved events, shifts and time blocks for the selected date. SSD routes and preload punches have separate entries. Full Day Flow is available from Schedule. Adding an event starts with its title, date and times. Today retains quick logging, a short task list and Browse. Imported packages show the arrival estimate when one is provided.",
   "data_version": "Digital wardrobe item colors, types, and SSD outfit selection are stored in the existing settings snapshot. SSD route details use the existing delivery and mileage fields in work-shift records. Wardrobe garment-analysis results sync in settings; the optional Google API key stays in encrypted Supabase Vault. Cartoon copies are stored as new photo-inbox rows; original uploads remain unchanged. Each wardrobe item can now store daypart, season, and SSD usage rules alongside its reviewed garment details. Manual wardrobe selections store a date and daypart override in existing settings."
 }
