@@ -41,7 +41,17 @@ test("oil tracker creates one early maintenance task within 1000 miles",()=>{
  assert.equal(state.tasks.find(t=>t.sourceMaintenance==="oil-soon").category,"car");
 });
 test("cloud work import uses odometer pairs, not approximate SSD reimbursement miles",()=>{
- assert.match(cloud,/p\.ssdOdometerEnd\?\?p\.odometerEnd/);
- assert.match(cloud,/routeEnd-routeStart<=500/);
- assert.match(cloud,/x\.ssdOdometerStart=routeStart;x\.ssdOdometerEnd=routeEnd/);
+ const start=cloud.indexOf("function cloudImportSSDRoute("),end=cloud.indexOf("function cloudImportPreloadShift(",start);
+ assert.ok(start>=0&&end>start,"Missing SSD route import");
+ const importRoute=vm.runInNewContext(cloud.slice(start,end)+"\ncloudImportSSDRoute;");
+ const imported={},entry={id:"route"};
+ assert.equal(importRoute(imported,{odometerStart:42100,odometerEnd:42124,deliveryMiles:25},entry),true);
+ assert.equal(imported.ssdOdometerStart,42100);
+ assert.equal(imported.ssdOdometerEnd,42124);
+ assert.equal(imported.ssdMiles,24);
+ const milesOnly={};
+ assert.equal(importRoute(milesOnly,{odometerStart:42100,odometerEnd:42700,deliveryMiles:25},entry),true);
+ assert.equal(milesOnly.ssdMiles,25);
+ assert.equal(milesOnly.ssdOdometerStart,undefined);
+ assert.equal(milesOnly.ssdOdometerEnd,undefined);
 });
